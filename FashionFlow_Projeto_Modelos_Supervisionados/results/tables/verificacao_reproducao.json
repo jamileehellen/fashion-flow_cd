@@ -1,0 +1,56 @@
+{
+  "celulas_executadas_em_ordem": 11,
+  "candidato_cv": "Random Forest",
+  "contagens_e_metricas_reconstruidas": true,
+  "auc_reconstruida_das_curvas": true,
+  "diferencas_de_classe_por_empate": {
+    "KNN": 0,
+    "Árvore de Decisão": 0,
+    "Random Forest": 0,
+    "MLP": 0
+  },
+  "convergencia_mlp": {
+    "ajustes": 91,
+    "avisos": 32,
+    "configuracoes_com_aviso": 7,
+    "escolhida": [
+      {
+        "etapa": "fold 1",
+        "iteracoes": 500,
+        "avisos": 1
+      },
+      {
+        "etapa": "fold 2",
+        "iteracoes": 500,
+        "avisos": 1
+      },
+      {
+        "etapa": "fold 3",
+        "iteracoes": 500,
+        "avisos": 1
+      },
+      {
+        "etapa": "fold 4",
+        "iteracoes": 500,
+        "avisos": 1
+      },
+      {
+        "etapa": "fold 5",
+        "iteracoes": 500,
+        "avisos": 1
+      },
+      {
+        "etapa": "reajuste no desenvolvimento",
+        "iteracoes": 500,
+        "avisos": 1
+      }
+    ]
+  },
+  "comparacao_historica": {
+    "sha256_zip": "6e6a321de63c2eb801b6fa4bc5c9a457c2f069f83de11c18aa5e26b4b808c513",
+    "manifesto_e_parametros_identicos": true,
+    "maior_diferenca_metricas_teste": 0.0,
+    "maior_diferenca_resumo_cv": 0.0,
+    "maior_diferenca_metricas_grade": 0.0
+  }
+}

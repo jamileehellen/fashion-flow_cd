@@ -1,0 +1,92 @@
+ativacao,camadas,alpha,taxa,n_treino,iteracoes,avisos,mensagem,etapa,candidato,selecionado
+tanh,"(64, 32)",0.01,0.01,2022,103,0,,fold 1,1,False
+tanh,"(64, 32)",0.01,0.01,2021,130,0,,fold 2,1,False
+tanh,"(64, 32)",0.01,0.01,2022,110,0,,fold 3,1,False
+tanh,"(64, 32)",0.01,0.01,2022,88,0,,fold 4,1,False
+tanh,"(64, 32)",0.01,0.01,2021,128,0,,fold 5,1,False
+relu,"(32,)",0.01,0.01,2022,145,0,,fold 1,2,False
+relu,"(32,)",0.01,0.01,2021,126,0,,fold 2,2,False
+relu,"(32,)",0.01,0.01,2022,170,0,,fold 3,2,False
+relu,"(32,)",0.01,0.01,2022,199,0,,fold 4,2,False
+relu,"(32,)",0.01,0.01,2021,181,0,,fold 5,2,False
+tanh,"(64,)",0.001,0.001,2022,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 1,3,False
+tanh,"(64,)",0.001,0.001,2021,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 2,3,False
+tanh,"(64,)",0.001,0.001,2022,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 3,3,False
+tanh,"(64,)",0.001,0.001,2022,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 4,3,False
+tanh,"(64,)",0.001,0.001,2021,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 5,3,False
+tanh,"(32,)",0.01,0.001,2022,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 1,4,True
+tanh,"(32,)",0.01,0.001,2021,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 2,4,True
+tanh,"(32,)",0.01,0.001,2022,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 3,4,True
+tanh,"(32,)",0.01,0.001,2022,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 4,4,True
+tanh,"(32,)",0.01,0.001,2021,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 5,4,True
+relu,"(64, 32)",0.01,0.001,2022,349,0,,fold 1,5,False
+relu,"(64, 32)",0.01,0.001,2021,321,0,,fold 2,5,False
+relu,"(64, 32)",0.01,0.001,2022,244,0,,fold 3,5,False
+relu,"(64, 32)",0.01,0.001,2022,427,0,,fold 4,5,False
+relu,"(64, 32)",0.01,0.001,2021,335,0,,fold 5,5,False
+tanh,"(32,)",0.01,0.01,2022,324,0,,fold 1,6,False
+tanh,"(32,)",0.01,0.01,2021,257,0,,fold 2,6,False
+tanh,"(32,)",0.01,0.01,2022,272,0,,fold 3,6,False
+tanh,"(32,)",0.01,0.01,2022,308,0,,fold 4,6,False
+tanh,"(32,)",0.01,0.01,2021,262,0,,fold 5,6,False
+tanh,"(64,)",0.0001,0.01,2022,270,0,,fold 1,7,False
+tanh,"(64,)",0.0001,0.01,2021,304,0,,fold 2,7,False
+tanh,"(64,)",0.0001,0.01,2022,467,0,,fold 3,7,False
+tanh,"(64,)",0.0001,0.01,2022,482,0,,fold 4,7,False
+tanh,"(64,)",0.0001,0.01,2021,364,0,,fold 5,7,False
+relu,"(32,)",0.01,0.001,2022,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 1,8,False
+relu,"(32,)",0.01,0.001,2021,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 2,8,False
+relu,"(32,)",0.01,0.001,2022,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 3,8,False
+relu,"(32,)",0.01,0.001,2022,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 4,8,False
+relu,"(32,)",0.01,0.001,2021,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 5,8,False
+relu,"(64,)",0.001,0.001,2022,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 1,9,False
+relu,"(64,)",0.001,0.001,2021,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 2,9,False
+relu,"(64,)",0.001,0.001,2022,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 3,9,False
+relu,"(64,)",0.001,0.001,2022,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 4,9,False
+relu,"(64,)",0.001,0.001,2021,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 5,9,False
+relu,"(64, 32)",0.01,0.01,2022,103,0,,fold 1,10,False
+relu,"(64, 32)",0.01,0.01,2021,80,0,,fold 2,10,False
+relu,"(64, 32)",0.01,0.01,2022,66,0,,fold 3,10,False
+relu,"(64, 32)",0.01,0.01,2022,107,0,,fold 4,10,False
+relu,"(64, 32)",0.01,0.01,2021,72,0,,fold 5,10,False
+relu,"(64,)",0.001,0.01,2022,147,0,,fold 1,11,False
+relu,"(64,)",0.001,0.01,2021,112,0,,fold 2,11,False
+relu,"(64,)",0.001,0.01,2022,180,0,,fold 3,11,False
+relu,"(64,)",0.001,0.01,2022,154,0,,fold 4,11,False
+relu,"(64,)",0.001,0.01,2021,177,0,,fold 5,11,False
+tanh,"(64, 32)",0.01,0.001,2022,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 1,12,False
+tanh,"(64, 32)",0.01,0.001,2021,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 2,12,False
+tanh,"(64, 32)",0.01,0.001,2022,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 3,12,False
+tanh,"(64, 32)",0.01,0.001,2022,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 4,12,False
+tanh,"(64, 32)",0.01,0.001,2021,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 5,12,False
+relu,"(32,)",0.0001,0.001,2022,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 1,13,False
+relu,"(32,)",0.0001,0.001,2021,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 2,13,False
+relu,"(32,)",0.0001,0.001,2022,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 3,13,False
+relu,"(32,)",0.0001,0.001,2022,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 4,13,False
+relu,"(32,)",0.0001,0.001,2021,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 5,13,False
+relu,"(64, 32)",0.0001,0.001,2022,376,0,,fold 1,14,False
+relu,"(64, 32)",0.0001,0.001,2021,244,0,,fold 2,14,False
+relu,"(64, 32)",0.0001,0.001,2022,319,0,,fold 3,14,False
+relu,"(64, 32)",0.0001,0.001,2022,427,0,,fold 4,14,False
+relu,"(64, 32)",0.0001,0.001,2021,382,0,,fold 5,14,False
+tanh,"(64, 32)",0.001,0.01,2022,142,0,,fold 1,15,False
+tanh,"(64, 32)",0.001,0.01,2021,135,0,,fold 2,15,False
+tanh,"(64, 32)",0.001,0.01,2022,127,0,,fold 3,15,False
+tanh,"(64, 32)",0.001,0.01,2022,159,0,,fold 4,15,False
+tanh,"(64, 32)",0.001,0.01,2021,145,0,,fold 5,15,False
+relu,"(64,)",0.01,0.01,2022,148,0,,fold 1,16,False
+relu,"(64,)",0.01,0.01,2021,112,0,,fold 2,16,False
+relu,"(64,)",0.01,0.01,2022,76,0,,fold 3,16,False
+relu,"(64,)",0.01,0.01,2022,156,0,,fold 4,16,False
+relu,"(64,)",0.01,0.01,2021,177,0,,fold 5,16,False
+tanh,"(32,)",0.0001,0.01,2022,417,0,,fold 1,17,False
+tanh,"(32,)",0.0001,0.01,2021,471,0,,fold 2,17,False
+tanh,"(32,)",0.0001,0.01,2022,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,fold 3,17,False
+tanh,"(32,)",0.0001,0.01,2022,405,0,,fold 4,17,False
+tanh,"(32,)",0.0001,0.01,2021,485,0,,fold 5,17,False
+relu,"(64, 32)",0.0001,0.01,2022,76,0,,fold 1,18,False
+relu,"(64, 32)",0.0001,0.01,2021,114,0,,fold 2,18,False
+relu,"(64, 32)",0.0001,0.01,2022,67,0,,fold 3,18,False
+relu,"(64, 32)",0.0001,0.01,2022,70,0,,fold 4,18,False
+relu,"(64, 32)",0.0001,0.01,2021,60,0,,fold 5,18,False
+tanh,"(32,)",0.01,0.001,2527,500,1,Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet.,reajuste no desenvolvimento,4,True

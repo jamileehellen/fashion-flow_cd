@@ -1,0 +1,13 @@
+escopo,atributo,n,minimo,q25,mediana,q75,maximo,r_com_avaliacoes,mediana_menor,mediana_alta
+Desenvolvimento,price,2527,3.75,12.24,15.99,22.575,155.88,-0.1662226915925544,16.494999999999997,15.08
+Desenvolvimento,discount_pct,2527,0.0,0.0,0.0649,0.3002,0.8,-0.1814329049219952,0.16244999999999998,0.0297
+Desenvolvimento,color_count,2527,1.0,1.0,2.0,5.0,38.0,0.5172387424853403,1.0,5.0
+Desenvolvimento,image_count,2527,1.0,4.0,5.0,7.0,18.0,-0.10536784173963554,6.0,5.0
+Desenvolvimento,idade_produto_dias,2516,0.0,87.0,201.0,501.0,1905.0,0.6439095662705984,108.0,519.5
+Desenvolvimento,review_count,2527,0.0,0.0,43.0,665.5,1001.0,1.0,0.0,824.0
+Amostra completa (descrição retrospectiva),price,3157,3.75,11.99,15.99,22.49,155.88,-0.17995366748354535,16.77,14.815
+Amostra completa (descrição retrospectiva),discount_pct,3157,0.0,0.0,0.0667,0.3002,0.8,-0.17640734819629478,0.1501,0.03245
+Amostra completa (descrição retrospectiva),color_count,3157,1.0,1.0,2.0,5.0,38.0,0.5269617245993696,1.0,5.0
+Amostra completa (descrição retrospectiva),image_count,3157,1.0,4.0,5.0,7.0,18.0,-0.09244478504040021,6.0,5.0
+Amostra completa (descrição retrospectiva),idade_produto_dias,3146,0.0,85.0,200.0,494.75,1905.0,0.6394572163089872,108.0,510.0
+Amostra completa (descrição retrospectiva),review_count,3157,0.0,0.0,42.0,659.0,1001.0,1.0,0.0,842.0

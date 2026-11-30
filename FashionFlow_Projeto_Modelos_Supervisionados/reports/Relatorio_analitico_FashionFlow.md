@@ -1,59 +1,103 @@
-# FashionFlow: classificação da popularidade de produtos de fast fashion
-### Vestuário feminino SHEIN — mercado francês
-**UECE · Ciência da Computação · Ciência de Dados · Projeto de Modelos Supervisionados e Avaliação**
+# FashionFlow — Da volatilidade à evidência.
+
+Universidade Estadual do Ceará · Centro de Ciência e Tecnologia · Ciência da Computação · Ciência de Dados · Professora Ana Luiza Bessa de P. Barros
+
+Popularidade observada no catálogo de vestuário feminino da SHEIN na França
+
+Jamile, Jaime e Joaquim  ·  2026
+
+### Resumo
+
+Uma referência de moda pode circular depressa, enquanto os registros de interesse por um produto crescem durante meses. Investigamos essa diferença em 3.157 itens de vestuário feminino. A Random Forest obteve o maior F2 médio em validação agrupada (0,903) e identificou 244 de 263 itens populares no teste. Isolada, a idade já produz F2 de 0,775. Os atributos comerciais acrescentam informação, mas a relevância do tempo limita interpretações sobre atratividade ou interesse recente.
+
+## Introdução e contextualização
+
+A velocidade virou o problema. Redes sociais, referências de luxo e versões acessíveis da mesma estética motivaram o FashionFlow. No fast fashion, rapidez de resposta e decisões de design se articulam diante de demanda incerta (Cachon e Swinney, 2011). A orientação da disciplina deslocou a proposta inicial de agentes para uma pergunta que o catálogo permite investigar: quais características distinguem as peças que acumularam muitas avaliações?
 
 ## 1. Problema e variável-alvo
-O estudo classifica produtos do recorte francês de vestuário feminino segundo um limiar operacional de popularidade: `alta_popularidade = 1` quando `review_count >= 100`. O número de avaliações é um indicador indireto de popularidade, não representa vendas ou demanda. A amostra é transversal; o projeto não prevê tendências futuras.
 
-## 2. Amostragem, atributos e validação
-A amostra selecionada contém 3.157 produtos Women Apparel: 1.380 positivos (43,71%) e 1.777 negativos (56,29%). A amostra francesa veio de um snapshot de 10/11/2026 e foi selecionada após comparar as proporções por país; a auditoria e a base alternativa estão documentadas em `references/dataset_selection.md`.
-O teste corresponde a um fold de `StratifiedGroupKFold` com cinco folds (630 linhas; 263 positivas). Os demais quatro folds formam o treino (2.527 linhas). Validação cruzada interna também usa cinco folds agrupados. Em todas as partições, variantes do mesmo `spu` ficam juntas. A validação é estratificada para manter a proporção das classes. As transformações são ajustadas dentro dos pipelines/folds.
-Preditores: preço, desconto percentual, número de cores, número de imagens, idade do produto em dias e categoria. Foram excluídos `review_count` (define o alvo), `rating` (informação pós-interação), `spu`/IDs/URLs, campos de estoque não informativos ou censurados, e variáveis de preço redundantes. `original_price` não entrou porque o desconto é derivado de `price` e `original_price`.
+Cada linha descreve uma oferta observada na França em 10 de novembro de 2026. Definimos alta popularidade como pelo menos 100 avaliações. A regra identifica 1.380 itens, ou 43,71% da amostra. Os 1.777 restantes formam a classe menor. Uma avaliação pressupõe participação do consumidor. Vendas, alcance e exposição a campanhas permanecem desconhecidos. A referência para o rótulo é acumulada e o código 1.001 reúne todas as contagens de mil ou mais.
 
-## 3. Modelos e critério de seleção
-Foram comparados KNN, Árvore de Decisão, Random Forest e MLP. F2-score médio foi definido previamente como métrica principal de seleção: ele atribui maior peso ao recall por priorizar a identificação de produtos populares. Essa prioridade é uma hipótese analítica, pois a base não contém custos financeiros de falsos negativos e falsos positivos. Threshold 0,5 foi mantido. A MLP foi buscada com 18 combinações reprodutíveis de 36 devido ao tempo de execução da grade completa; os demais modelos usaram GridSearch. Todos os candidatos estão em `results/tables/hyperparameter_search.csv`.
+## 2. Amostragem e validação
 
-### Validação cruzada — melhor configuração por modelo
-| Modelo | F2 médio ± DP | Recall médio ± DP | Precisão média | F1 médio | AUC média | F2 treino médio |
-|---|---:|---:|---:|---:|---:|---:|
-| Random Forest | 0.903 ± 0.019 | 0.923 ± 0.026 | 0.834 | 0.876 | 0.953 | 0.921 |
-| Árvore de Decisão | 0.871 ± 0.017 | 0.871 ± 0.019 | 0.868 | 0.870 | 0.946 | 0.891 |
-| MLP | 0.867 ± 0.018 | 0.864 ± 0.019 | 0.880 | 0.872 | 0.953 | 0.931 |
-| KNN | 0.823 ± 0.037 | 0.811 ± 0.042 | 0.879 | 0.843 | 0.945 | 1.000 |
+Das 10.000 linhas francesas da Cartpie, 3.157 pertencem a Women Apparel. A alternativa do Kaggle oferece preços e descrições, mas carece de contagem de avaliações. O recorte francês reúne um segmento reconhecível e a distribuição mais próxima do equilíbrio entre os quatro países examinados. Como a seleção preliminar considerou essas proporções, os resultados são condicionais a esse mercado.
 
-**Hiperparâmetros escolhidos:**
-- KNN: `metric` = `manhattan`, `n_neighbors` = `15`, `weights` = `distance`
-- Árvore de Decisão: `criterion` = `entropy`, `max_depth` = `5`, `min_samples_leaf` = `10`, `min_samples_split` = `2`
-- Random Forest: `class_weight` = `balanced`, `max_depth` = `10`, `max_features` = `sqrt`, `min_samples_leaf` = `5`, `n_estimators` = `100`
-- MLP: `learning_rate_init` = `0.001`, `hidden_layer_sizes` = `(32,)`, `alpha` = `0.01`, `activation` = `tanh`
+Com semente 42, o primeiro de cinco folds estratificados por grupo tornou-se o teste (630 itens). Nos outros 2.527, cinco folds internos compartilhados orientaram a busca. O SPU manteve juntas as variantes de 20 produtos com duas linhas cada. Houve zero grupos em comum nos dois lados de cada partição. Imputação mediana, padronização e codificação de categoria foram ajustadas apenas na parcela de treino de cada fold.
 
-## 4. Avaliação no teste reservado
-| Modelo | Acurácia | Precisão | Recall | F1 | F2 | AUC | Especificidade | FN | FP |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Random Forest | 0.875 | 0.803 | 0.928 | 0.861 | 0.900 | 0.947 | 0.837 | 19 | 60 |
-| MLP | 0.879 | 0.840 | 0.878 | 0.859 | 0.870 | 0.950 | 0.880 | 32 | 44 |
-| Árvore de Decisão | 0.868 | 0.824 | 0.871 | 0.847 | 0.861 | 0.933 | 0.866 | 34 | 49 |
-| KNN | 0.865 | 0.859 | 0.810 | 0.834 | 0.819 | 0.938 | 0.905 | 50 | 35 |
+### Leitura do catálogo
 
-A seleção pela validação cruzada escolheu **Random Forest** (F2 CV 0.903 ± 0.019). No teste, esse modelo obteve acurácia 87.5%, precisão 80.3%, recall 92.8%, F1 86.1%, F2 90.0% e AUC 0.947. A matriz de confusão tem TN=307, FP=60, FN=19, TP=244.
-A maior acurácia no teste foi de **MLP** (87.9%); a maior AUC foi de **MLP** (0.950). Assim, o modelo de maior acurácia não é automaticamente o melhor em todos os critérios. O Random Forest teve maior F2 e recall no teste: 90.0% e 92.8%, com 19 falsos negativos e 60 falsos positivos. A Árvore teve recall 87.1%, 34 FN e 49 FP: reduzir FN aumentou FP no RF.
-O baseline `DummyClassifier` prevê a classe majoritária, tem acurácia de 58,3% e recall zero. O baseline “todos positivos” alcança recall 100% e F2 de 0,782, mas especificidade zero e 367 falsos positivos. O Random Forest supera o baseline de todos positivos em F2 (0,900), mostrando ganho que não vem apenas de marcar todos como populares.
+Nos itens de desenvolvimento, os preços centrais (quartis) vão de €12,24 a €22,58, com máximo de €155,88. Nas classes menor e alta, as medianas de desconto são 16,2% e 3,0%, as de cores são 1 e 5, e as de imagens, 6 e 5. Entre as categorias frequentes, camisetas têm 22,3% de positivos (440 itens) e moletons 10,9% (165). Mistura de categorias, decisões comerciais posteriores e tempo em catálogo podem explicar parte dessas diferenças.
 
-## 5. Overfitting, estabilidade e decisão
-O Random Forest teve diferença F2 treino-CV de 0.018; o notebook apresenta os gaps para cada família. KNN mostra gap de treino alto e merece atenção a overfitting. Os desvios e valores por fold estão exportados em `model_comparison_cv.csv`.
-A MLP teve 32 avisos de não convergência na busca serial; as mensagens ficam em `convergence_warnings.json`. O limite de 500 iterações foi atingido nos ajustes sinalizados. Esse comportamento é considerado na interpretação; não se afirma que MLP convergiu em todas as configurações.
-Pelo critério previamente definido, **Random Forest** é o candidato final. No holdout seu F2 foi 0.900, em linha com o F2 CV 0.903. O resultado descreve este recorte e esta partição, sem garantir desempenho futuro.
+Na descrição retrospectiva da amostra completa, a correlação de Pearson com avaliações é 0,639 para idade, 0,527 para cores, −0,180 para preço, −0,176 para desconto e −0,092 para imagens. A idade mediana passa de 108 para 510 dias entre as classes. No treino são 108 e 519,5 dias. A censura reduz a informação sobre os itens mais avaliados.
+
+## 3. Modelos e hiperparâmetros
+
+As seis entradas foram preço atual, desconto, número de cores, número de imagens, idade e categoria. O preço original é redundante com preço e desconto, salvo arredondamento. A idade tem 11 ausências no recorte. A nota média denunciaria indiretamente a ausência de avaliações. IDs, estoque constante e a própria contagem também foram excluídos. A codificação de 137 categorias do desenvolvimento gera 142 colunas incluindo os cinco atributos numéricos. Preservar as entradas facilita investigar o papel da exposição e dispensa uma projeção por PCA neste desenho.
+
+**Tabela 1. Busca e generalização no desenvolvimento**
+
+| Família (n) | Configuração final | F2 treino | F2 CV ± DP |
+| --- | --- | --- | --- |
+| KNN (24) | k 15, Manhattan, distância | 1,000 | 0,823 ± 0,037 |
+| Árvore de Decisão (72) | entropia, prof. 5, divisão 2, folha 10 | 0,891 | 0,871 ± 0,017 |
+| Random Forest (72) | 100 árvores, prof. 10, folha 5, sqrt, balanced | 0,921 | 0,903 ± 0,019 |
+| MLP (18) | 32 neurônios, tanh, α 0,01, taxa 0,001 | 0,931 | 0,867 ± 0,018 |
+
+O KNN variou k (3 a 21), pesos e distância. A árvore variou critério, profundidade, mínimo de divisão e folha. A floresta variou árvores (100 ou 200), profundidade, folhas, atributos por divisão e pesos. A MLP amostrou 18 de 36 combinações de arquitetura, ativação, regularização e taxa de aprendizado. O custo limitou a cobertura da MLP. Os mesmos folds tornam as pontuações comparáveis para as configurações efetivamente testadas.
+
+A MLP emitiu 32 avisos no limite de 500 iterações. Entre os cinco folds da configuração escolhida, 5 alcançaram o limite com aviso. O reajuste usou 500 iterações e também emitiu aviso. Os resultados descrevem a rede sob esse orçamento. Em um diagnóstico restrito ao primeiro ajuste com aviso (candidato 3, fold 1), elevar o teto para 1.000 manteve o aviso e reduziu F2 de 0,827 para 0,815. Trata-se de uma configuração e uma validação.
+
+### O quanto a floresta depende do tempo?
+
+Com parâmetros fixos e os mesmos folds, o F2 médio foi 0,775 só com a idade, 0,789 só com os atributos comerciais e 0,903 combinando ambos. Retirar a idade custa 0,114 de F2. O modelo combina exposição e informação comercial. A comparação é condicional aos parâmetros escolhidos para as seis entradas.
+
+Em cada validação, embaralhamos dez vezes uma coluna por vez. As quedas médias de F2 foram 0,212 (idade), 0,116 (cores), 0,034 (desconto), 0,019 (preço), 0,012 (categoria) e 0,001 (imagens). A troca enfraquece a informação usada pela floresta. Atributos correlacionados podem compensar uns aos outros, e o embaralhamento pode criar combinações raras. Esses valores não estimam efeitos causais.
+
+## 4. Avaliação dos modelos
+
+Acurácia mede acertos entre todos os produtos. Precisão mede o aproveitamento da lista indicada e recall a cobertura dos itens populares. F1 equilibra precisão e recall. F2 dá ao recall peso quatro na média harmônica ponderada. A equipe escolheu F2 antes do teste para priorizar a cobertura, sem evidência de que perder um item custe quatro vezes mais.
+
+**Tabela 2. Desempenho no teste histórico (n = 630)**
+
+| Modelo | Acur. | Precisão | Recall | F1 | F2 | AUC | FN | FP |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| KNN | 0,865 | 0,859 | 0,810 | 0,834 | 0,819 | 0,938 | 50 | 35 |
+| Árvore de Decisão | 0,868 | 0,824 | 0,871 | 0,847 | 0,861 | 0,933 | 34 | 49 |
+| Random Forest | 0,875 | 0,803 | 0,928 | 0,861 | 0,900 | 0,947 | 19 | 60 |
+| MLP | 0,879 | 0,840 | 0,878 | 0,859 | 0,870 | 0,950 | 32 | 44 |
+| Dummy majoritária | 0,583 | 0,000 | 0,000 | 0,000 | 0,000 | 0,500 | 263 | 0 |
+| Todos positivos | 0,417 | 0,417 | 1,000 | 0,589 | 0,782 | 0,500 | 0 | 367 |
+
+O KNN lidera em precisão entre os quatro modelos, enquanto a MLP lidera em acurácia e AUC. A floresta tem maior recall, F1 e F2. A regra majoritária acerta 58,3% ao classificar tudo como menor. Indicar todos dá recall 1, mas produz 367 alertas falsos e F2 de 0,782.
+
+![Figura 1. Matrizes no teste. Linhas representam a classe real e colunas a prevista. Fonte: cálculos da equipe sobre a amostra Cartpie.](../results/figures/matrizes_confusao_teste.png)
+
+Figura 1. Matrizes no teste. Linhas representam a classe real e colunas a prevista. Fonte: cálculos da equipe sobre a amostra Cartpie.
+
+Na floresta, os 307 verdadeiros negativos e 244 positivos corretos convivem com 60 alertas falsos e 19 populares perdidos. Ela encontra 15 populares a mais do que a árvore, ao preço de 11 alertas falsos adicionais. Em relação à MLP, os totais correspondentes são 13 e 16.
+
+## 5. Discussão e escolha do modelo final
+
+A Random Forest foi escolhida no desenvolvimento (F2 0,903). O teste apresentou F2 0,900, diferença de aproximadamente 0,004 a partir dos valores sem arredondamento. A estabilidade é compatível com generalização dentro da mesma captura. No KNN ponderado, o próprio exemplo de treino está a distância zero. O F2 de treino de 1,000 cai para 0,823 em validação, um sinal de memorização. A diferença é menor para árvore (0,020), floresta (0,018) e MLP (0,063).
+
+![Figura 2. ROC no teste. AUC resume a ordenação dos escores ao percorrer os limiares. Fonte: cálculos da equipe.](../results/figures/curvas_roc_teste.png)
+
+Figura 2. ROC no teste. AUC resume a ordenação dos escores ao percorrer os limiares. Fonte: cálculos da equipe.
+
+A ROC confronta sensibilidade e taxa de falsos positivos. Uma AUC de 0,950 para a MLP e 0,947 para a floresta indica boa ordenação nas duas. Na ROC empírica, até 5% de falsos positivos, o maior recall observado é 0,726 na MLP e 0,654 na floresta. Até 20%, a floresta alcança 0,954 e a MLP 0,932. Esses pontos ilustram a forma das curvas. A comparação principal mantém a decisão original.
 
 ## 6. Limitações e próximos passos
-- `review_count` é proxy de popularidade, não medida direta de vendas; 1.001 significa 1.000 ou mais, limitando a análise da contagem exata acima desse ponto.
-- Produtos antigos tiveram mais oportunidade de acumular avaliações; preço e desconto podem ter mudado depois de interações.
-- Snapshot transversal, sem histórico temporal: não valida previsão futura ou tendência de moda.
-- Recorte apenas de Women Apparel na França; não generalizar automaticamente para outros países/categorias.
-- Custos financeiros de FP/FN, calibração e capacidade de ação comercial não estão na base.
-- Próximos passos: nova coleta longitudinal, validação temporal, revisão de custos com negócio, calibração do threshold no treino e reavaliação independente.
 
-## Fonte e condições de uso
-Votiakov, Andrii. *SHEIN Product Catalogue: Free Samples for the US, UK, Germany and France (10,000 products each)*, versão 2026.11, Cartpie. https://github.com/votiakov/shein-dataset. O autor permite avaliação/pesquisa com atribuição; o dataset bruto não deve ser revendido ou redistribuído. O arquivo bruto foi excluído dos artefatos finais.
+Avaliações refletem exposição acumulada, participação seletiva e permanência no catálogo. Cores, preços e descontos podem ser respostas comerciais à popularidade. O estudo observa uma captura e uma categoria. A repetição do teste já conhecido verifica reprodutibilidade. Uma avaliação externa requer outra captura ou mercado. Coletas seriadas permitiriam comparar novas avaliações em janelas iguais desde o lançamento. Dados de impressões, vendas e campanhas ajudariam a distinguir alcance de interesse.
 
-## Artefatos de evidência
-Notebook: `notebooks/FashionFlow.ipynb`. Métricas: `results/tables/model_comparison_cv.csv` e `model_comparison_test.csv`. Matrizes: `results/figures/matrizes_confusao_teste.png`. ROC: `results/figures/curvas_roc_teste.png`. Hiperparâmetros: `results/tables/selected_hyperparameters.csv` e `hyperparameter_search.csv`.
+### Conclusão
+
+Para uma triagem que privilegia cobertura, a floresta oferece o melhor compromisso observado. A contribuição do FashionFlow é explicitar por que esse resultado depende tanto dos atributos da peça quanto do tempo que ela teve para acumular avaliações.
+
+### Referências
+
+Cachon, G. P.; Swinney, R. (2011). The Value of Fast Fashion. Management Science, 57(4), 778–795. https://doi.org/10.1287/mnsc.1100.1303
+
+Votiakov, A. / Cartpie (2026.11). SHEIN Product Catalogue. https://github.com/votiakov/shein-dataset
+
+Scikit-learn. Model evaluation e Permutation feature importance. https://scikit-learn.org/stable/modules/model_evaluation.html · https://scikit-learn.org/stable/modules/permutation_importance.html

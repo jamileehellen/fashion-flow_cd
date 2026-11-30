@@ -1,136 +1,155 @@
-"""Create an editable PowerPoint using minimal Office Open XML parts."""
+"""Apresentação editorial e roteiro a partir das tabelas produzidas pelo notebook."""
 from pathlib import Path
-import pandas as pd, zipfile, xml.etree.ElementTree as ET
+import pandas as pd
+from PIL import Image
+from pptx import Presentation
+from pptx.util import Inches, Pt
+from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
+from pptx.dml.color import RGBColor
 
 ROOT=Path(__file__).resolve().parents[1]
-OUT=ROOT/'presentation'/'FashionFlow_apresentacao.pptx'
-CV=pd.read_csv(ROOT/'results'/'tables'/'model_comparison_cv.csv')
-TEST=pd.read_csv(ROOT/'results'/'tables'/'model_comparison_test.csv')
-candidate=CV.sort_values(['f2_cv_medio','auc_cv_medio'],ascending=False).iloc[0]
-best=TEST.loc[TEST.modelo.eq(candidate.modelo)].iloc[0]
-rf=TEST.loc[TEST.modelo.eq('Random Forest')].iloc[0]
-tree=TEST.loc[TEST.modelo.eq('Árvore de Decisão')].iloc[0]
-auc_best=TEST.sort_values('AUC',ascending=False).iloc[0]
-cv_order=CV.sort_values('f2_cv_medio',ascending=False)
-test_order=TEST[TEST.modelo.isin(CV.modelo)].sort_values('F2',ascending=False)
+OUT=ROOT/'presentation'
+from figuras_editoriais import figuras_editoriais
+figuras_editoriais(ROOT)
+T=ROOT/'results/tables'
+F=ROOT/'results/figures'
+df=pd.read_csv(T/'model_comparison_test.csv').set_index('modelo')
+cv=pd.read_csv(T/'model_comparison_cv.csv').set_index('modelo')
+abl=pd.read_csv(T/'ablacao_idade_cv.csv').groupby('cenario').F2.mean()
+perm=pd.read_csv(T/'permutacao_cv.csv').groupby('atributo').queda_F2.mean()
+mlp=pd.read_csv(T/'mlp_convergencia_por_ajuste.csv')
+sel=mlp.loc[mlp.selecionado]
+fmt=lambda x: f'{x:.3f}'.replace('.',',')
+deck=Presentation()
+deck.slide_width=Inches(13.333)
+deck.slide_height=Inches(7.5)
+deck.core_properties.author='Jamile, Jaime e Joaquim'
+deck.core_properties.title='FashionFlow — Da volatilidade à evidência.'
+paper='FAF9F7'; ink='1D1D1D'; gray='58534D'; wine='80493E'; fog='E8E3DD'; white='FFFFFF'
+def rgb(c): return RGBColor.from_string(c)
+def cor_do_slide(s,c):
+    if str(s.background.fill.fore_color.rgb) == ink:
+        return {ink:paper,gray:'D5CFC7',wine:'E5BCA8','B9B0A5':'655F59'}.get(c,c)
+    return c
+def rect(s,x,y,w,h,c):
+    c=cor_do_slide(s,c)
+    a=s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
+    a.fill.solid();a.fill.fore_color.rgb=rgb(c);a.line.fill.background()
+def txt(s,x,y,w,h,t,sz=18,font='Arial',color=ink,bold=False,italic=False):
+    color=cor_do_slide(s,color)
+    a=s.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+    tf=a.text_frame;tf.word_wrap=True;tf.margin_left=tf.margin_right=Inches(.01)
+    tf.margin_top=tf.margin_bottom=Inches(.005)
+    for i,line in enumerate(str(t).split('\n')):
+        p=tf.paragraphs[0] if i==0 else tf.add_paragraph();p.space_after=Pt(0);p.space_before=Pt(0)
+        r=p.add_run();r.text=line;r.font.name=font;r.font.size=Pt(sz);r.font.bold=bold;r.font.italic=italic;r.font.color.rgb=rgb(color)
+    return a
+def pic(s,path,x,y,w,h,crop=False):
+    iw,ih=Image.open(path).size
+    if not crop:
+        scale=min(w/iw,h/ih);rw,rh=iw*scale,ih*scale;x+=(w-rw)/2;y+=(h-rh)/2;w,h=rw,rh
+    shape=s.shapes.add_picture(str(path), Inches(x), Inches(y), Inches(w), Inches(h))
+    if crop:
+        ratio=iw/ih; target=w/h
+        if ratio>target: shape.crop_left=shape.crop_right=(1-target/ratio)/2
+        else: shape.crop_top=shape.crop_bottom=(1-ratio/target)/2
+def new(title,section,lead=None):
+    s=deck.slides.add_slide(deck.slide_layouts[6]);s.background.fill.solid();s.background.fill.fore_color.rgb=rgb(ink if len(deck.slides) in (2,6,14,16) else paper)
+    txt(s,.64,.36,12,.28,section.upper(),12,color=wine,bold=True)
+    txt(s,.63,.94,12.15,.95,title,39,'Georgia')
+    if lead:txt(s,.67,1.97,11.9,.83,lead,19,color=gray)
+    rect(s,.66,6.9,12.0,.014,'B9B0A5')
+    txt(s,.66,7.01,11,.26,'FASHIONFLOW   /   CIÊNCIA DE DADOS   ·   UECE',10,color=gray)
+    txt(s,12.08,7.00,.56,.30,f'{len(deck.slides):02}',12,color=gray)
+    return s
+def row(s,y,head,body):
+    txt(s,.69,y,3.45,.55,head,23,'Georgia',color=wine);txt(s,4.24,y+.02,8,.72,body,17)
+def cols(s,items,y=3.12):
+    w=12/len(items)
+    for i,(big,label,detail) in enumerate(items):
+        x=.66+i*w;rect(s,x,y,w-.35,.025,wine);txt(s,x,y+.25,w-.33,.88,big,35,'Georgia',wine)
+        txt(s,x,y+1.23,w-.35,.56,label,18,bold=True);txt(s,x,y+1.88,w-.39,1.14,detail,16,color=gray)
+def table(s,headers,rows,widths,x=.68,y=2.86,rowh=.63):
+    for j,record in enumerate([headers]+rows):
+        xx=x; yy=y+j*rowh
+        rect(s,x,yy,sum(widths),rowh-.025,ink if j==0 else (fog if j%2 else paper))
+        for value,w in zip(record,widths):
+            txt(s,xx+.105,yy+.12,w-.19,rowh-.14,value,14 if j==0 else 16,color=white if j==0 else ink,bold=j==0)
+            xx+=w
+notes=[]
+def voice(title,body):notes.append((title,body))
+s=new('FashionFlow.','Estudo de catálogo  /  França  /  2026')
+pic(s,OUT/'visuais/editorial.jpg',8.25,0,5.08,7.5,True)
+txt(s,.68,2.15,7.35,1.8,'Da volatilidade\nà evidência.',43,'Georgia',wine,italic=True)
+txt(s,.70,4.62,7.0,.85,'Popularidade observada no vestuário feminino da SHEIN',22)
+txt(s,.71,5.83,7.25,.65,'Jamile, Jaime e Joaquim  ·  Ciência de Dados',15,color=gray)
+voice('FashionFlow','Comece com uma peça que alguém reconheceria no feed. Como distinguir a circulação de uma estética do interesse efetivamente registrado por um produto? Apresente a equipe e situe o estudo no catálogo francês.')
+s=new('A velocidade virou o problema.','Origem da investigação')
+pic(s,OUT/'visuais/oculos.jpg',.66,2.0,4.38,4.48,True)
+txt(s,5.45,2.20,6.7,1.25,'Do luxo ao feed, do feed ao varejo.',31,'Georgia',wine)
+txt(s,5.47,3.83,6.55,2.1,'Um mesmo desenho pode circular como referência, reaparecer como dupe e chegar a públicos distintos. Como observar um vestígio dessa circulação?',22)
+voice('A velocidade virou o problema','Use os óculos como exemplo conceitual. Uma semelhança visual pode motivar perguntas sobre reprodução e acesso. Para chamar um par de dupe precisaríamos documentar a relação entre os produtos. Cachon e Swinney estudam como o varejo de moda combina desenho e resposta rápida à demanda.')
+s=new('Da cultura ao dado.','Pergunta de pesquisa','A proposta inicial de agentes deu lugar a uma investigação supervisionada de uma dimensão observável do fenômeno.')
+row(s,3.12,'Observação','Uma linha representa um item de vestuário feminino disponível no catálogo francês.')
+row(s,4.22,'Sinal','Consumidores deixam avaliações. Sua contagem resume interações acumuladas até a coleta.')
+row(s,5.35,'Pergunta','Qual modelo identifica melhor os itens com pelo menos 100 avaliações, considerando os erros que comete?')
+voice('Da cultura ao dado','Explique a mudança orientada pela professora. O mecanismo cultural permanece como motivação. Operacionalizamos uma parte dele com um rótulo mensurável e investigamos a capacidade de reconhecer esse rótulo a partir do catálogo.')
+s=new('O laboratório de dados.','Fonte e alvo','A amostra Cartpie reúne categoria, data de criação, atributos comerciais e contagem de avaliações na mesma linha.')
+cols(s,[('10.000','itens na França','Captura do catálogo em 10 de novembro de 2026.'),('3.157','itens de vestuário feminino','Filtro da categoria Women Apparel.'),('1.380','com ≥ 100 avaliações','43,71% da amostra. Outros 1.777 pertencem à classe menor.')])
+voice('O laboratório de dados','A alternativa do Kaggle tem 111.189 linhas e oito campos, mas falta a contagem necessária para o alvo. Entre os quatro países disponíveis, a França combinou volume e proporções próximas entre classes. Cem é uma definição operacional fixada antes do teste. O código 1.001 significa mil avaliações ou mais.')
+s=new('O diagnóstico.','Análise exploratória  /  desenvolvimento','Medianas dos 2.527 itens usados no desenvolvimento, separadas pela classe de popularidade.')
+table(s,['Atributo','Menor popularidade','Alta popularidade'],[['Preço (€)','16,50','15,08'],['Desconto','16,2%','3,0%'],['Variedade de cores','1','5'],['Imagens','6','5'],['Idade em dias','108','519,5']],[4.1,3.9,3.97],y=2.75,rowh=.58)
+voice('O diagnóstico','Compare as distribuições. O preço mediano dos grupos é próximo, enquanto idade e cores diferem bastante. O preço chega a €155,88 e há até 38 cores. Conservamos extremos plausíveis. A correlação com as avaliações é descritiva e sensível à censura da contagem.')
+s=new('O tempo também importa.','Experimento complementar  /  validação','F2 médio da mesma floresta nos mesmos cinco folds, mantendo os hiperparâmetros fixos.')
+cols(s,[(fmt(abl['Somente idade']),'Somente idade','O tempo de exposição já contém informação.'),(fmt(abl['Comerciais sem idade']),'Comerciais sem idade','Preço, desconto, cores, imagens e categoria.'),(fmt(abl['Completo']),'Atributos combinados','A idade acrescenta 0,114 de F2 ao conjunto comercial.')])
+voice('O tempo também importa','Ablacionar é retirar ou isolar uma parte do conjunto de atributos. Reajustamos a mesma configuração por fold. A floresta completa ganha em relação aos dois cenários. A idade pode representar tempo disponível para receber avaliações e também diferenças entre safras do catálogo.')
+s=new('Quais sinais sustentam o F2?','Importância por permutação','Queda média de F2 ao embaralhar cada atributo nas validações. Dez repetições por atributo e fold.')
+for i,(key,label) in enumerate([('idade_produto_dias','Idade'),('color_count','Cores'),('discount_pct','Desconto'),('price','Preço'),('category','Categoria'),('image_count','Imagens')]):
+    yy=2.85+i*.54; v=perm[key];txt(s,.78,yy,2.05,.40,label,18);rect(s,3.0,yy+.08,max(.04,v*34),.23,wine if i<2 else 'A79C92');txt(s,10.62,yy-.02,1.48,.43,fmt(v),18)
+voice('Quais sinais sustentam o F2?','Primeiro medimos o F2 com os dados de validação tal como observados. Depois embaralhamos uma coluna. A idade custa aproximadamente 0,212 de F2 e cores 0,116. A correlação entre atributos pode repartir importância ou gerar combinações incomuns. Isso mede dependência do modelo, e não o efeito de mudar uma peça.')
+s=new('Preservar o sinal. Reduzir o ruído.','Preparação e validação')
+row(s,2.25,'Seis entradas','Cinco medidas numéricas e a categoria. Após a codificação, o ajuste nos 2.527 itens usa 142 colunas.')
+row(s,3.36,'2.527  /  630','Um dos cinco folds ficou reservado para o teste. Os outros alimentaram a busca em cinco folds internos.')
+row(s,4.52,'Variantes juntas','Vinte pares de variantes compartilham SPU. Cada grupo aparece em apenas um lado de cada divisão.')
+txt(s,.70,5.87,11.85,.73,'Mediana, escala e codificação foram aprendidas dentro de cada fold. Contagem e nota de avaliações ficaram fora dos preditores.',16,color=gray)
+voice('Preservar o sinal. Reduzir o ruído','Explique que holdout separa o conjunto usado no desenvolvimento do teste final. Na validação cruzada, cada parte do desenvolvimento é validação uma vez. Aprendemos transformações apenas na parcela de ajuste. A divisão por SPU impede reconhecer uma variante quase igual. A classe é aproximadamente estratificada.')
+s=new('Quatro caminhos para a mesma pergunta.','Busca de hiperparâmetros','Mesmos dados, folds e critério de seleção. Cada família explora um espaço de busca próprio.')
+table(s,['Modelo','Configurações','Ajuste escolhido'],[['KNN','24','15 vizinhos · Manhattan · peso pela distância'],['Árvore','72','Entropia · profundidade 5 · folha ≥ 10'],['Random Forest','72','100 árvores · profundidade 10 · folha ≥ 5'],['MLP','18 de 36','32 neurônios · tanh · α 0,01 · taxa 0,001']],[2.45,2.38,7.1],rowh=.66)
+voice('Quatro caminhos para a mesma pergunta','KNN vota por vizinhança, a árvore divide o espaço por regras, a floresta combina árvores aleatorizadas e a MLP aprende pesos em camadas. A floresta usa pesos de classe balanced e sqrt para os atributos por divisão. A MLP sorteou 18 configurações com semente 42 por custo computacional. Cada família teve uma oportunidade de busca diferente.')
+s=new('Aprender ou memorizar?','F2 em desenvolvimento','F2 de treino e validação para a configuração escolhida de cada modelo. O desvio é calculado entre cinco folds.')
+order=['KNN','Árvore de Decisão','Random Forest','MLP']
+table(s,['Modelo','Treino','Validação','Desvio'],[[k,fmt(cv.loc[k,'f2_treino_cv_medio']),fmt(cv.loc[k,'f2_cv_medio']),fmt(cv.loc[k,'f2_cv_dp'])] for k in order],[4.35,2.34,2.80,2.46],rowh=.61)
+txt(s,.72,6.14,12,.4,f'MLP · {int(mlp.avisos.sum())} avisos no limite de 500 iterações. Diagnóstico individual nos registros de ajuste.',15,color=gray)
+voice('Aprender ou memorizar?',f'Com pesos pela distância, o próprio ponto tem distância zero no treino do KNN. Isso explica o F2 perfeito e o grande desnível em validação. A floresta tem a maior média e pequena diferença entre treino e validação. Na MLP, {int(sel.avisos.sum())} dos seis ajustes da configuração escolhida emitiram aviso, contando o reajuste final.')
+s=new('Nem todo acerto tem o mesmo valor.','Teste histórico  /  630 itens','A MLP lidera em acurácia e AUC. A floresta recupera mais populares e lidera em F1 e F2 entre os quatro classificadores.')
+table(s,['Modelo','Acurácia','Precisão','Recall','F1','F2','AUC'],[[k]+[fmt(df.loc[k,m]) for m in ['acuracia','precisao','recall','F1','F2','AUC']] for k in order+['Dummy majoritária','Todos positivos']],[3.01,1.58,1.56,1.45,1.44,1.44,1.45],y=2.66,rowh=.55)
+voice('Nem todo acerto tem o mesmo valor','Precisão responde quantos dos indicados são populares. Recall responde quantos dos populares foram encontrados. F1 equilibra os dois e F2 dá quatro vezes o peso ao recall na média harmônica. A regra de indicar todos tem recall 1 e F2 0,782. O KNN tem precisão de 85,9%, com mais populares perdidos.')
+s=new('O custo de não identificar.','Matrizes de confusão  /  teste')
+pic(s,F/'matrizes_editorial.png',.55,1.88,8.35,4.87)
+txt(s,9.1,2.28,3.68,1.13,'244 de 263',29,'Georgia',wine)
+txt(s,9.10,3.32,3.6,2.98,'A floresta deixou passar 19 populares e sinalizou 60 itens da classe menor. Em relação à MLP, são 13 populares a mais e 16 alertas falsos adicionais.',17)
+voice('O custo de não identificar','Leia a matriz pela linha real e coluna prevista. A floresta tem 307 verdadeiros negativos, 60 falsos positivos, 19 falsos negativos e 244 verdadeiros positivos. Um alerta falso gera trabalho de revisão; um item perdido pode ficar fora da triagem. Os números medem frequências, sem atribuir valores monetários.')
+s=new('Além da acurácia.','Ordenação e ponto de decisão')
+pic(s,F/'roc_editorial.png',.65,1.76,6.84,4.99)
+txt(s,7.75,2.12,4.75,.95,'0,950  /  0,947',28,'Georgia',wine)
+txt(s,7.76,3.18,4.65,2.8,'AUC da MLP e da floresta. A curva percorre limiares e relaciona recall à taxa de falsos positivos. O F2 avalia as decisões no ponto de operação adotado.',19)
+voice('Além da acurácia','Mostre a diagonal de referência. Aproximar-se do canto superior esquerdo significa encontrar muitos positivos com poucos alarmes naquela faixa de limiares. AUC resume a ordenação por escore. Até 5% de falsos positivos, a MLP alcança recall 0,726 e a floresta 0,654. Até 20%, a floresta alcança 0,954 e a MLP 0,932. Isso ilustra como a comparação varia ao longo da curva. O ponto de decisão do estudo já estava fixado.')
+s=new('Por que Random Forest?','Escolha anterior ao teste','A prioridade da equipe foi recuperar itens populares mantendo utilidade na lista de indicações.')
+cols(s,[(fmt(cv.loc['Random Forest','f2_cv_medio']),'F2 na validação','Melhor média entre as quatro configurações finais.'),(fmt(df.loc['Random Forest','F2']),'F2 no teste','Diferença de aproximadamente 0,004.'),('19','populares perdidos','A MLP perdeu 32, a árvore 34 e o KNN 50.')])
+voice('Por que Random Forest?','A seleção ocorreu no desenvolvimento. O holdout confirmou um F2 próximo e mostrou o custo em falsos positivos. Se revisar indicações fosse muito caro, a preferência precisaria ser redefinida antes de outro estudo. Nesta investigação, a escolha corresponde ao critério declarado.')
+s=new('O que a fotografia deixa em aberto.','Limitações e próximos passos')
+row(s,2.32,'Exposição','Avaliações se acumulam. A idade pode distinguir tempo disponível, safras e permanência no catálogo.')
+row(s,3.52,'Mercado','Amostra de um segmento e de um país. Preço, desconto e cores podem ter mudado durante a vida do produto.')
+row(s,4.72,'Próxima coleta','Acompanhar os mesmos itens em datas sucessivas, medir novas avaliações em janelas iguais e validar em uma captura posterior.')
+voice('O que a fotografia deixa em aberto','Precisaríamos de registros externos e datados de redes sociais e de correspondências estéticas para estudar difusão de referências ou dupes. Há censura após mil avaliações e não temos vendas, impressões nem custos. A repetição deste notebook usa o mesmo holdout já examinado.')
+s=new('Da volatilidade à evidência.','Conclusão')
+txt(s,.69,2.18,11.90,1.85,'O catálogo guarda tanto sinais de interesse\nquanto o tempo que cada peça teve para recebê-los.',30,'Georgia',wine)
+txt(s,.71,4.55,11.65,.88,'Jamile, Jaime e Joaquim  ·  UECE  ·  Ciência de Dados',18,bold=True)
+txt(s,.71,5.68,11.75,.93,'Dados: Andrii Votiakov / Cartpie, 2026.11. Contexto: Cachon e Swinney (2011). Fotografias da apresentação conceitual FashionFlow da equipe.',14,color=gray)
+voice('Da volatilidade à evidência','Retome a ideia inicial. O ganho do FashionFlow é mostrar que uma medida de popularidade mistura sinais comerciais e oportunidade de exposição. A floresta atende à prioridade definida. Para acompanhar a velocidade da moda, a próxima medida precisa ser a mudança do interesse ao longo do tempo.')
+deck.save(OUT/'FashionFlow_apresentacao.pptx')
+roteiro=['# FashionFlow — Roteiro de apresentação','Jamile, Jaime e Joaquim. Duração sugerida de 10 a 12 minutos. Divisão opcional: Jamile apresenta os slides 1 a 5, Jaime os slides 6 a 10 e Joaquim os slides 11 a 16.']
+for i,(title,speech) in enumerate(notes,1):roteiro.extend([f'## {i}. {title}',speech])
+(OUT/'Roteiro_apresentacao.md').write_text('\n\n'.join(roteiro)+'\n',encoding='utf-8')
 
-P='http://schemas.openxmlformats.org/presentationml/2006/main'
-A='http://schemas.openxmlformats.org/drawingml/2006/main'
-R='http://schemas.openxmlformats.org/officeDocument/2006/relationships'
-REL='http://schemas.openxmlformats.org/package/2006/relationships'
-CT='http://schemas.openxmlformats.org/package/2006/content-types'
-ET.register_namespace('p',P); ET.register_namespace('a',A); ET.register_namespace('r',R)
-EMU=914400; W=13.333*EMU; H=7.5*EMU
-NAVY='112A3B'; TEAL='1E8A8A'; CORAL='E88462'; WHITE='FFFFFF'; MIST='E9F1F2'; INK='183749'; PALE='B8CED4'
-
-def el(parent,tag,attrs=None): return ET.SubElement(parent,tag,attrs or {})
-def set_text(shape_id,name,text,x,y,w,h,size=18,color=WHITE,bold=False,align='l',valign='ctr',fill=None,bullet=False):
-    global slide
-    sp=el(tree,f'{{{P}}}sp')
-    nv=el(sp,f'{{{P}}}nvSpPr'); el(nv,f'{{{P}}}cNvPr',{'id':str(shape_id),'name':name}); el(nv,f'{{{P}}}cNvSpPr',{'txBox':'1'}); el(nv,f'{{{P}}}nvPr')
-    spr=el(sp,f'{{{P}}}spPr'); xf=el(spr,f'{{{A}}}xfrm'); el(xf,f'{{{A}}}off',{'x':str(int(x*EMU)),'y':str(int(y*EMU))}); el(xf,f'{{{A}}}ext',{'cx':str(int(w*EMU)),'cy':str(int(h*EMU))}); geom=el(spr,f'{{{A}}}prstGeom',{'prst':'rect'}); el(geom,f'{{{A}}}avLst')
-    if fill:
-        sf=el(spr,f'{{{A}}}solidFill'); el(sf,f'{{{A}}}srgbClr',{'val':fill})
-    else: el(spr,f'{{{A}}}noFill')
-    ln=el(spr,f'{{{A}}}ln'); el(ln,f'{{{A}}}noFill')
-    tb=el(sp,f'{{{P}}}txBody'); bp=el(tb,f'{{{A}}}bodyPr',{'wrap':'square','anchor':valign,'lIns':'60000','rIns':'60000','tIns':'45000','bIns':'30000'}); el(bp,f'{{{A}}}spAutoFit'); el(tb,f'{{{A}}}lstStyle')
-    lines=text.split('\n')
-    for line in lines:
-        p=el(tb,f'{{{A}}}p'); pp=el(p,f'{{{A}}}pPr',{'algn':{'l':'l','c':'ctr','r':'r'}[align],'marL':'0','indent':'0'})
-        if bullet and line.strip(): el(pp,f'{{{A}}}buChar',{'char':'•'})
-        if line:
-            run=el(p,f'{{{A}}}r'); rp=el(run,f'{{{A}}}rPr',{'lang':'pt-BR','sz':str(int(size*100)),'b':'1' if bold else '0'}); sf=el(rp,f'{{{A}}}solidFill'); el(sf,f'{{{A}}}srgbClr',{'val':color}); lat=el(rp,f'{{{A}}}latin',{'typeface':'Aptos Display' if bold else 'Aptos'}); t=el(run,f'{{{A}}}t'); t.text=line
-        el(p,f'{{{A}}}endParaRPr',{'lang':'pt-BR','sz':str(int(size*100))})
-    return shape_id+1
-
-def rectangle(shape_id,name,x,y,w,h,fill):
-    sp=el(tree,f'{{{P}}}sp'); nv=el(sp,f'{{{P}}}nvSpPr'); el(nv,f'{{{P}}}cNvPr',{'id':str(shape_id),'name':name}); el(nv,f'{{{P}}}cNvSpPr'); el(nv,f'{{{P}}}nvPr')
-    spr=el(sp,f'{{{P}}}spPr'); xf=el(spr,f'{{{A}}}xfrm'); el(xf,f'{{{A}}}off',{'x':str(int(x*EMU)),'y':str(int(y*EMU))}); el(xf,f'{{{A}}}ext',{'cx':str(int(w*EMU)),'cy':str(int(h*EMU))}); g=el(spr,f'{{{A}}}prstGeom',{'prst':'rect'}); el(g,f'{{{A}}}avLst'); f=el(spr,f'{{{A}}}solidFill'); el(f,f'{{{A}}}srgbClr',{'val':fill}); ln=el(spr,f'{{{A}}}ln'); el(ln,f'{{{A}}}noFill'); return shape_id+1
-
-def picture(shape_id,name,path,x,y,w,h,rid):
-    pic=el(tree,f'{{{P}}}pic'); nv=el(pic,f'{{{P}}}nvPicPr'); el(nv,f'{{{P}}}cNvPr',{'id':str(shape_id),'name':name}); el(nv,f'{{{P}}}cNvPicPr'); el(nv,f'{{{P}}}nvPr')
-    bf=el(pic,f'{{{P}}}blipFill'); el(bf,f'{{{A}}}blip',{f'{{{R}}}embed':rid}); st=el(bf,f'{{{A}}}stretch'); el(st,f'{{{A}}}fillRect')
-    pr=el(pic,f'{{{P}}}spPr'); xf=el(pr,f'{{{A}}}xfrm'); el(xf,f'{{{A}}}off',{'x':str(int(x*EMU)),'y':str(int(y*EMU))}); el(xf,f'{{{A}}}ext',{'cx':str(int(w*EMU)),'cy':str(int(h*EMU))}); g=el(pr,f'{{{A}}}prstGeom',{'prst':'rect'}); el(g,f'{{{A}}}avLst'); return shape_id+1
-
-slides=[]
-slides.append({'title':'FashionFlow','subtitle':'CLASSIFICAÇÃO DA POPULARIDADE DE PRODUTOS FAST FASHION','body':'Vestuário feminino da SHEIN\nMercado francês · snapshot de 10/11/2026\n\nCiência de Dados · Modelos Supervisionados','accent':TEAL})
-slides.append({'title':'Problema e alvo','body':f"Qual modelo classifica melhor os produtos de alta popularidade?\n\nRótulo operacional: review_count ≥ 100\nPositivos: 1.380 ({1380/3157:.1%})\nNegativos: 1.777 ({1777/3157:.1%})\n\nA contagem de avaliações é uma proxy de popularidade; não mede vendas.",'accent':CORAL})
-slides.append({'title':'Dados e auditoria','body':'França · 10.000 itens na amostra; 3.157 em Women Apparel\n\n• 11 datas de criação ausentes\n• 890 ratings ausentes, todos sem avaliações\n• 20 grupos spu com duas variantes\n• product_id único; in_stock constante\n• review_count=1.001 significa ≥1.000\n\nA base selecionada contém características comerciais e categorias.','accent':TEAL})
-slides.append({'title':'EDA no conjunto de treino','body':'EDA descritiva somente nos 2.527 produtos de treino.\n\nComparamos pre?o, desconto, idade do produto, variedade de cores e quantidade de imagens entre as classes.\n\nAssocia??es n?o demonstram causalidade nem previs?o futura.','image':ROOT/'results'/'figures'/'eda_por_classe_treino.png','accent':TEAL})
-slides.append({'title':'Desenho experimental','body':'Holdout: 2.527 treino · 630 teste\nStratifiedGroupKFold · 5 folds agrupados por spu\n\nKNN · Árvore · Random Forest · MLP\nBaselines: Dummy majoritária · todos positivos\n\nSeleção por F2 CV · threshold 0,5\nImputação, escala e one-hot dentro dos pipelines\nreview_count, rating e identificadores fora dos preditores','accent':CORAL})
-body_cv='F2 médio (DP) na validação cruzada\n\n'+'\n'.join(f"{r.modelo:<19} {r.f2_cv_medio:.3f} ± {r.f2_cv_dp:.3f}" for _,r in cv_order.iterrows())+f"\n\nCandidato selecionado: {candidate.modelo}"
-slides.append({'title':'Validação cruzada','body':body_cv,'accent':TEAL})
-body_test='Resultados no teste reservado\n\n'+'Modelo               F2       Recall    AUC\n'+'\n'.join(f"{r.modelo:<20} {r.F2:.3f}    {r.recall:.3f}     {r.AUC:.3f}" for _,r in test_order.iterrows())+f"\n\nMaior AUC: {auc_best.modelo} ({auc_best.AUC:.3f})"
-slides.append({'title':'Resultados no teste','body':body_test,'image':ROOT/'results'/'figures'/'curvas_roc_teste.png','accent':CORAL})
-slides.append({'title':'Erros e trade-off','body':f"Random Forest: TN {int(rf.TN)} · FP {int(rf.FP)} · FN {int(rf.FN)} · TP {int(rf.TP)}\nÁrvore: TN {int(tree.TN)} · FP {int(tree.FP)} · FN {int(tree.FN)} · TP {int(tree.TP)}\n\nRF encontrou {int(tree.FN-rf.FN)} produtos populares a mais e teve {int(rf.FP-tree.FP)} falsos positivos adicionais neste holdout.\n\nAcurácia isolada não responde à pergunta; “todos positivos” tem recall 1, mas especificidade 0.",'image':ROOT/'results'/'figures'/'matrizes_confusao_teste.png','accent':TEAL})
-slides.append({'title':'Conclusão e limites','body':f"Candidato pelo critério definido antes do teste: {candidate.modelo}\nF2 CV {candidate.f2_cv_medio:.3f} · F2 teste {best.F2:.3f} · recall teste {best.recall:.1%}\n\nA escolha é sustentada por F2/recall e pela matriz; MLP teve alertas de convergência e maior AUC no teste.\n\nRecorte transversal, avaliação é proxy, ratings truncados, sem evidência de vendas, causalidade ou tendência futura.\n\nFonte: Andrii Votiakov / Cartpie · amostra FR 2026.11 · uso com atribuição; não redistribuir o bruto.",'accent':CORAL})
-
-def make_slide(index,data):
-    global tree
-    root=ET.Element(f'{{{P}}}sld',{'showMasterSp':'0'}); c=el(root,f'{{{P}}}cSld',{'name':f'Slide {index}'}); bg=el(c,f'{{{P}}}bg'); bp=el(bg,f'{{{P}}}bgPr'); sf=el(bp,f'{{{A}}}solidFill'); el(sf,f'{{{A}}}srgbClr',{'val':NAVY}); el(bp,f'{{{A}}}effectLst')
-    sp=el(c,f'{{{P}}}spTree'); nv=el(sp,f'{{{P}}}nvGrpSpPr'); el(nv,f'{{{P}}}cNvPr',{'id':'1','name':''}); el(nv,f'{{{P}}}cNvGrpSpPr'); el(nv,f'{{{P}}}nvPr'); grp=el(sp,f'{{{P}}}grpSpPr'); xf=el(grp,f'{{{A}}}xfrm'); el(xf,f'{{{A}}}off',{'x':'0','y':'0'}); el(xf,f'{{{A}}}ext',{'cx':'0','cy':'0'}); el(xf,f'{{{A}}}chOff',{'x':'0','y':'0'}); el(xf,f'{{{A}}}chExt',{'cx':'0','cy':'0'}); tree=sp
-    sid=2; sid=rectangle(sid,'Top accent',0,0,13.333,.12,data['accent'])
-    if index==1:
-        sid=set_text(sid,'Project name','FASHIONFLOW',.75,1.0,11.8,.55,17,data['accent'],True)
-        sid=set_text(sid,'Title',data['title'],.75,1.85,11.8,1.0,38,WHITE,True)
-        sid=set_text(sid,'Subtitle',data['subtitle'],.8,3.0,11.6,.8,18,PALE,True)
-        sid=set_text(sid,'Intro',data['body'],.8,4.05,11.4,2.0,18,WHITE)
-        sid=rectangle(sid,'Accent block',.8,6.65,2.3,.08,data['accent'])
-    else:
-        sid=set_text(sid,'Title',data['title'],.65,.35,12.0,.65,27,WHITE,True)
-        if 'image' in data:
-            if data['title']=='Resultados no teste':
-                sid=set_text(sid,'Slide content',data['body'],.65,1.35,6.45,5.65,13,WHITE)
-                sid=picture(sid,'Evidence graphic',data['image'],7.35,1.8,5.25,4.5,'rId2')
-            else:
-                sid=set_text(sid,'Slide content',data['body'],.65,1.35,5.4,5.65,13,WHITE)
-                sid=picture(sid,'Evidence graphic',data['image'],6.1,2.05,6.65,3.8,'rId2')
-        else:
-            sz=17 if len(data['body'])<330 else 15
-            sid=set_text(sid,'Slide content',data['body'],.8,1.35,11.75,5.65,sz,WHITE)
-        sid=set_text(sid,'Footer',f'FASHIONFLOW  ·  {index:02d} / {len(slides):02d}',.7,7.13,11.8,.2,8,PALE)
-    return root
-
-def rels(items):
-    root=ET.Element(f'{{{REL}}}Relationships')
-    for rid,typ,target in items: el(root,f'{{{REL}}}Relationship',{'Id':rid,'Type':typ,'Target':target})
-    return ET.tostring(root,encoding='utf-8',xml_declaration=True)
-
-def tx(tag,attrs=None): return ET.Element(f'{{{A}}}{tag}',attrs or {})
-def part_xml(root): return ET.tostring(root,encoding='utf-8',xml_declaration=True)
-
-def blank_tree(parent):
-    sp=el(parent,f'{{{P}}}spTree'); nv=el(sp,f'{{{P}}}nvGrpSpPr'); el(nv,f'{{{P}}}cNvPr',{'id':'1','name':''}); el(nv,f'{{{P}}}cNvGrpSpPr'); el(nv,f'{{{P}}}nvPr'); gp=el(sp,f'{{{P}}}grpSpPr'); xf=el(gp,f'{{{A}}}xfrm'); el(xf,f'{{{A}}}off',{'x':'0','y':'0'}); el(xf,f'{{{A}}}ext',{'cx':'0','cy':'0'}); el(xf,f'{{{A}}}chOff',{'x':'0','y':'0'}); el(xf,f'{{{A}}}chExt',{'cx':'0','cy':'0'}); return sp
-
-presentation=ET.Element(f'{{{P}}}presentation'); masterlist=el(presentation,f'{{{P}}}sldMasterIdLst'); el(masterlist,f'{{{P}}}sldMasterId',{'id':'2147483648',f'{{{R}}}id':'rId1'}); sl=el(presentation,f'{{{P}}}sldIdLst')
-for i in range(len(slides)): el(sl,f'{{{P}}}sldId',{'id':str(256+i),f'{{{R}}}id':f'rId{i+2}'})
-el(presentation,f'{{{P}}}sldSz',{'cx':str(int(W)),'cy':str(int(H)),'type':'wide'}); el(presentation,f'{{{P}}}notesSz',{'cx':'6858000','cy':'9144000'})
-presentation_rels=[('rId1',R+'/slideMaster','slideMasters/slideMaster1.xml')]
-for i in range(len(slides)): presentation_rels.append((f'rId{i+2}',R+'/slide','slides/slide'+str(i+1)+'.xml'))
-
-master=ET.Element(f'{{{P}}}sldMaster'); mc=el(master,f'{{{P}}}cSld'); blank_tree(mc); cm=el(master,f'{{{P}}}clrMap',{'bg1':'lt1','tx1':'dk1','bg2':'lt2','tx2':'dk2','accent1':'accent1','accent2':'accent2','accent3':'accent3','accent4':'accent4','accent5':'accent5','accent6':'accent6','hlink':'hlink','folHlink':'folHlink'}); ll=el(master,f'{{{P}}}sldLayoutIdLst'); el(ll,f'{{{P}}}sldLayoutId',{'id':'1',f'{{{R}}}id':'rId1'})
-layout=ET.Element(f'{{{P}}}sldLayout',{'type':'blank','preserve':'1'}); lc=el(layout,f'{{{P}}}cSld',{'name':'Blank'}); blank_tree(lc); ov=el(layout,f'{{{P}}}clrMapOvr'); el(ov,f'{{{A}}}masterClrMapping')
-theme=ET.Element(f'{{{A}}}theme',{'name':'FashionFlow'}); te=el(theme,f'{{{A}}}themeElements'); colors=el(te,f'{{{A}}}clrScheme',{'name':'FashionFlow'})
-for tag,val in [('dk1',NAVY),('lt1',WHITE),('dk2',INK),('lt2',MIST),('accent1',TEAL),('accent2',CORAL),('accent3','5685A0'),('accent4','D3A14C'),('accent5','6A7180'),('accent6','A9C8C0'),('hlink','54B5D2'),('folHlink','A883C6')]:
-    node=el(colors,f'{{{A}}}{tag}'); el(node,f'{{{A}}}srgbClr',{'val':val})
-fonts=el(te,f'{{{A}}}fontScheme',{'name':'FashionFlow'}); major=el(fonts,f'{{{A}}}majorFont'); el(major,f'{{{A}}}latin',{'typeface':'Aptos Display'}); minor=el(fonts,f'{{{A}}}minorFont'); el(minor,f'{{{A}}}latin',{'typeface':'Aptos'}); fmt=el(te,f'{{{A}}}fmtScheme',{'name':'FashionFlow'}); fs=el(fmt,f'{{{A}}}fillStyleLst'); solid=el(fs,f'{{{A}}}solidFill'); el(solid,f'{{{A}}}schemeClr',{'val':'phClr'}); ln=el(fmt,f'{{{A}}}lnStyleLst'); el(ln,f'{{{A}}}ln',{'w':'6350','cap':'flat','cmpd':'sng','algn':'ctr'}); effect=el(fmt,f'{{{A}}}effectStyleLst'); el(effect,f'{{{A}}}effectStyle'); bgfill=el(fmt,f'{{{A}}}bgFillStyleLst'); bgs=el(bgfill,f'{{{A}}}solidFill'); el(bgs,f'{{{A}}}schemeClr',{'val':'phClr'})
-
-content=ET.Element(f'{{{CT}}}Types'); el(content,f'{{{CT}}}Default',{'Extension':'rels','ContentType':'application/vnd.openxmlformats-package.relationships+xml'}); el(content,f'{{{CT}}}Default',{'Extension':'xml','ContentType':'application/xml'}); el(content,f'{{{CT}}}Default',{'Extension':'png','ContentType':'image/png'})
-for part,ctype in [('ppt/presentation.xml','application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml'),('ppt/slideMasters/slideMaster1.xml','application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml'),('ppt/slideLayouts/slideLayout1.xml','application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml'),('ppt/theme/theme1.xml','application/vnd.openxmlformats-officedocument.theme+xml')]: el(content,f'{{{CT}}}Override',{'PartName':'/'+part,'ContentType':ctype})
-for i in range(len(slides)): el(content,f'{{{CT}}}Override',{'PartName':f'/ppt/slides/slide{i+1}.xml','ContentType':'application/vnd.openxmlformats-officedocument.presentationml.slide+xml'})
-
-package=ET.Element(f'{{{REL}}}Relationships'); el(package,f'{{{REL}}}Relationship',{'Id':'rId1','Type':R+'/officeDocument','Target':'ppt/presentation.xml'})
-with zipfile.ZipFile(OUT,'w',zipfile.ZIP_DEFLATED) as z:
-    z.writestr('[Content_Types].xml',part_xml(content)); z.writestr('_rels/.rels',part_xml(package))
-    z.writestr('ppt/presentation.xml',part_xml(presentation)); z.writestr('ppt/_rels/presentation.xml.rels',rels(presentation_rels))
-    z.writestr('ppt/slideMasters/slideMaster1.xml',part_xml(master)); z.writestr('ppt/slideMasters/_rels/slideMaster1.xml.rels',rels([('rId1',R+'/slideLayout','../slideLayouts/slideLayout1.xml'),('rId2',R+'/theme','../theme/theme1.xml')]))
-    z.writestr('ppt/slideLayouts/slideLayout1.xml',part_xml(layout)); z.writestr('ppt/slideLayouts/_rels/slideLayout1.xml.rels',rels([('rId1',R+'/slideMaster','../slideMasters/slideMaster1.xml')]))
-    z.writestr('ppt/theme/theme1.xml',part_xml(theme))
-    for i,spec in enumerate(slides,1):
-        tree=make_slide(i,spec); z.writestr(f'ppt/slides/slide{i}.xml',part_xml(tree))
-        targets=[('rId1',R+'/slideLayout','../slideLayouts/slideLayout1.xml')]
-        if 'image' in spec:
-            path=spec['image']; media_name=f'image{i}.png'; rid='rId2'
-            z.write(path,'ppt/media/'+media_name); targets.append((rid,R+'/image','../media/'+media_name))
-        z.writestr(f'ppt/slides/_rels/slide{i}.xml.rels',rels(targets))
-print(f'PowerPoint criado: {OUT} ({len(slides)} slides)')

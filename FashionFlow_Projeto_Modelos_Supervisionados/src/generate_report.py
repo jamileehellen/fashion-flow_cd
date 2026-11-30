@@ -1,149 +1,113 @@
+"""Produz o relatório curto em DOCX e Markdown com as tabelas do notebook."""
 from pathlib import Path
-import ast, json
 import pandas as pd
 from docx import Document
-from docx.shared import Inches, Pt, RGBColor
-from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.shared import Cm, Pt, RGBColor
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
 
 ROOT=Path(__file__).resolve().parents[1]
-TABLE=ROOT/'results'/'tables'
-FIG=ROOT/'results'/'figures'
-cv=pd.read_csv(TABLE/'model_comparison_cv.csv')
-test=pd.read_csv(TABLE/'model_comparison_test.csv')
-hp=pd.read_csv(TABLE/'selected_hyperparameters.csv')
-warnings=json.loads((TABLE/'convergence_warnings.json').read_text(encoding='utf-8'))
-candidate=cv.sort_values(['f2_cv_medio','auc_cv_medio'],ascending=False).iloc[0]
-name=candidate.modelo
-winner=test.loc[test.modelo.eq(name)].iloc[0]
-rf=test.loc[test.modelo.eq('Random Forest')].iloc[0]
-tree=test.loc[test.modelo.eq('Árvore de Decisão')].iloc[0]
-mlp=test.loc[test.modelo.eq('MLP')].iloc[0]
-best_auc=test.sort_values('AUC',ascending=False).iloc[0]
-best_acc=test.sort_values('acuracia',ascending=False).iloc[0]
+T=ROOT/'results/tables'; F=ROOT/'results/figures'; OUT=ROOT/'reports'
+cv=pd.read_csv(T/'model_comparison_cv.csv').set_index('modelo')
+test=pd.read_csv(T/'model_comparison_test.csv').set_index('modelo')
+mlp=pd.read_csv(T/'mlp_convergencia_por_ajuste.csv')
+sel=mlp[mlp.selecionado]
+abl=pd.read_csv(T/'ablacao_idade_cv.csv').groupby('cenario').F2
+imp=pd.read_csv(T/'permutacao_cv.csv').groupby('atributo').queda_F2.mean()
+fmt=lambda v:f'{v:.3f}'.replace('.',',')
+doc=Document(); doc.core_properties.author='Jamile, Jaime e Joaquim'; doc.core_properties.title='FashionFlow — Da volatilidade à evidência.'
+sec=doc.sections[0];sec.page_width=Cm(21);sec.page_height=Cm(29.7)
+sec.left_margin=sec.right_margin=Cm(2.15);sec.top_margin=Cm(1.8);sec.bottom_margin=Cm(1.8)
+styles=doc.styles
+for name,font,size,color in [('Normal','Arial',10.5,'252525'),('Title','Georgia',34,'1D1D1D'),('Heading 1','Georgia',19,'693F36'),('Heading 2','Georgia',14,'37322F')]:
+ st=styles[name];st.font.name=font;st.font.size=Pt(size);st.font.color.rgb=RGBColor.from_string(color)
+ st.paragraph_format.space_before=Pt(6);st.paragraph_format.space_after=Pt(4)
+styles['Normal'].paragraph_format.line_spacing=1.16
+head=sec.header.paragraphs[0];head.text='FASHIONFLOW    /    CIÊNCIA DE DADOS';head.runs[0].font.size=Pt(8)
+foot=sec.footer.paragraphs[0];foot.alignment=2;foot.add_run('UECE   ·   FASHIONFLOW     /     ').font.size=Pt(8)
+field=OxmlElement('w:fldSimple');field.set(qn('w:instr'),'PAGE');foot._p.append(field)
+md=[]
+def h(t,level=1):
+ doc.add_heading(t,level);md.append('#'*(level+1)+' '+t)
+def p(t):
+ doc.add_paragraph(t);md.append(t)
+def table(caption,headers,rows):
+ doc.add_paragraph(caption).runs[0].bold=True
+ tab=doc.add_table(rows=0, cols=len(headers));tab.style='Normal Table'
+ tab.autofit=False
+ larguras=[4.05,6.05,2.45,4.15] if len(headers)==4 else [3.24,1.79,1.93,1.76,1.57,1.57,1.65,1.60,1.59]
+ for coluna,largura in zip(tab.columns,larguras): coluna.width=Cm(largura)
+ for j,values in enumerate([headers]+rows):
+  for cell,val,largura in zip(tab.add_row().cells,values,larguras):
+   cell.width=Cm(largura)
+   shade=OxmlElement('w:shd')
+   shade.set(qn('w:fill'),'37322F' if j==0 else ('EFECE8' if j%2 else 'FFFFFF'))
+   cell._tc.get_or_add_tcPr().append(shade)
+   par=cell.paragraphs[0];par.paragraph_format.space_after=Pt(2);par.paragraph_format.space_before=Pt(2)
+   run=par.add_run(str(val));run.font.size=Pt(9.0);run.bold=(j==0)
+   if j==0: run.font.color.rgb=RGBColor.from_string('FFFFFF')
+ md.append('**'+caption+'**\n\n'+'\n'.join('| '+' | '.join(map(str,row))+' |' for row in [headers,['---']*len(headers)]+rows))
+def fig(caption,name,width):
+ doc.add_picture(str(F/name),width=Cm(width));doc.paragraphs[-1].alignment=1
+ par=doc.add_paragraph(caption);par.runs[0].italic=True;par.runs[0].font.size=Pt(9)
+ md.append('!['+caption+'](../results/figures/'+name+')\n\n'+caption)
+def page():doc.add_page_break()
+doc.add_paragraph('UNIVERSIDADE ESTADUAL DO CEARÁ\nCentro de Ciência e Tecnologia · Ciência da Computação')
+doc.add_paragraph('Disciplina de Ciência de Dados\nProfessora Ana Luiza Bessa de P. Barros')
+doc.add_paragraph('');doc.add_paragraph('')
+doc.add_heading('FashionFlow.',0);doc.add_heading('Da volatilidade à evidência.',1)
+md.append('# FashionFlow — Da volatilidade à evidência.\n\nUniversidade Estadual do Ceará · Centro de Ciência e Tecnologia · Ciência da Computação · Ciência de Dados · Professora Ana Luiza Bessa de P. Barros')
+p('Popularidade observada no catálogo de vestuário feminino da SHEIN na França')
+p('Jamile, Jaime e Joaquim  ·  2026')
+h('Resumo',2)
+p('Uma referência de moda pode circular depressa, enquanto os registros de interesse por um produto crescem durante meses. Investigamos essa diferença em 3.157 itens de vestuário feminino. A Random Forest obteve o maior F2 médio em validação agrupada (0,903) e identificou 244 de 263 itens populares no teste. Isolada, a idade já produz F2 de 0,775. Os atributos comerciais acrescentam informação, mas a relevância do tempo limita interpretações sobre atratividade ou interesse recente.')
+page()
+h('Introdução e contextualização')
+p('A velocidade virou o problema. Redes sociais, referências de luxo e versões acessíveis da mesma estética motivaram o FashionFlow. No fast fashion, rapidez de resposta e decisões de design se articulam diante de demanda incerta (Cachon e Swinney, 2011). A orientação da disciplina deslocou a proposta inicial de agentes para uma pergunta que o catálogo permite investigar: quais características distinguem as peças que acumularam muitas avaliações?')
+h('1. Problema e variável-alvo')
+p('Cada linha descreve uma oferta observada na França em 10 de novembro de 2026. Definimos alta popularidade como pelo menos 100 avaliações. A regra identifica 1.380 itens, ou 43,71% da amostra. Os 1.777 restantes formam a classe menor. Uma avaliação pressupõe participação do consumidor. Vendas, alcance e exposição a campanhas permanecem desconhecidos. A referência para o rótulo é acumulada e o código 1.001 reúne todas as contagens de mil ou mais.')
+h('2. Amostragem e validação')
+p('Das 10.000 linhas francesas da Cartpie, 3.157 pertencem a Women Apparel. A alternativa do Kaggle oferece preços e descrições, mas carece de contagem de avaliações. O recorte francês reúne um segmento reconhecível e a distribuição mais próxima do equilíbrio entre os quatro países examinados. Como a seleção preliminar considerou essas proporções, os resultados são condicionais a esse mercado.')
+p('Com semente 42, o primeiro de cinco folds estratificados por grupo tornou-se o teste (630 itens). Nos outros 2.527, cinco folds internos compartilhados orientaram a busca. O SPU manteve juntas as variantes de 20 produtos com duas linhas cada. Houve zero grupos em comum nos dois lados de cada partição. Imputação mediana, padronização e codificação de categoria foram ajustadas apenas na parcela de treino de cada fold.')
+h('Leitura do catálogo',2)
+p('Nos itens de desenvolvimento, os preços centrais (quartis) vão de €12,24 a €22,58, com máximo de €155,88. Nas classes menor e alta, as medianas de desconto são 16,2% e 3,0%, as de cores são 1 e 5, e as de imagens, 6 e 5. Entre as categorias frequentes, camisetas têm 22,3% de positivos (440 itens) e moletons 10,9% (165). Mistura de categorias, decisões comerciais posteriores e tempo em catálogo podem explicar parte dessas diferenças.')
+p('Na descrição retrospectiva da amostra completa, a correlação de Pearson com avaliações é 0,639 para idade, 0,527 para cores, −0,180 para preço, −0,176 para desconto e −0,092 para imagens. A idade mediana passa de 108 para 510 dias entre as classes. No treino são 108 e 519,5 dias. A censura reduz a informação sobre os itens mais avaliados.')
+page()
+h('3. Modelos e hiperparâmetros')
+p('As seis entradas foram preço atual, desconto, número de cores, número de imagens, idade e categoria. O preço original é redundante com preço e desconto, salvo arredondamento. A idade tem 11 ausências no recorte. A nota média denunciaria indiretamente a ausência de avaliações. IDs, estoque constante e a própria contagem também foram excluídos. A codificação de 137 categorias do desenvolvimento gera 142 colunas incluindo os cinco atributos numéricos. Preservar as entradas facilita investigar o papel da exposição e dispensa uma projeção por PCA neste desenho.')
+table('Tabela 1. Busca e generalização no desenvolvimento',['Família (n)','Configuração final','F2 treino','F2 CV ± DP'],[[k+' ('+str(int(cv.loc[k,'candidatos_avaliados']))+')',hp,fmt(cv.loc[k,'f2_treino_cv_medio']),fmt(cv.loc[k,'f2_cv_medio'])+' ± '+fmt(cv.loc[k,'f2_cv_dp'])] for k,hp in [('KNN','k 15, Manhattan, distância'),('Árvore de Decisão','entropia, prof. 5, divisão 2, folha 10'),('Random Forest','100 árvores, prof. 10, folha 5, sqrt, balanced'),('MLP','32 neurônios, tanh, α 0,01, taxa 0,001')]])
+p('O KNN variou k (3 a 21), pesos e distância. A árvore variou critério, profundidade, mínimo de divisão e folha. A floresta variou árvores (100 ou 200), profundidade, folhas, atributos por divisão e pesos. A MLP amostrou 18 de 36 combinações de arquitetura, ativação, regularização e taxa de aprendizado. O custo limitou a cobertura da MLP. Os mesmos folds tornam as pontuações comparáveis para as configurações efetivamente testadas.')
+p(f'A MLP emitiu {int(mlp.avisos.sum())} avisos no limite de 500 iterações. Entre os cinco folds da configuração escolhida, {int(sel.iloc[:5].avisos.sum())} alcançaram o limite com aviso. O reajuste usou {int(sel.iloc[-1].iteracoes)} iterações e também emitiu aviso. Os resultados descrevem a rede sob esse orçamento. Em um diagnóstico restrito ao primeiro ajuste com aviso (candidato 3, fold 1), elevar o teto para 1.000 manteve o aviso e reduziu F2 de 0,827 para 0,815. Trata-se de uma configuração e uma validação.')
+h('O quanto a floresta depende do tempo?',2)
+p('Com parâmetros fixos e os mesmos folds, o F2 médio foi '+fmt(abl.mean()['Somente idade'])+' só com a idade, '+fmt(abl.mean()['Comerciais sem idade'])+' só com os atributos comerciais e '+fmt(abl.mean()['Completo'])+' combinando ambos. Retirar a idade custa 0,114 de F2. O modelo combina exposição e informação comercial. A comparação é condicional aos parâmetros escolhidos para as seis entradas.')
+p('Em cada validação, embaralhamos dez vezes uma coluna por vez. As quedas médias de F2 foram 0,212 (idade), 0,116 (cores), 0,034 (desconto), 0,019 (preço), 0,012 (categoria) e 0,001 (imagens). A troca enfraquece a informação usada pela floresta. Atributos correlacionados podem compensar uns aos outros, e o embaralhamento pode criar combinações raras. Esses valores não estimam efeitos causais.')
+page()
+h('4. Avaliação dos modelos')
+p('Acurácia mede acertos entre todos os produtos. Precisão mede o aproveitamento da lista indicada e recall a cobertura dos itens populares. F1 equilibra precisão e recall. F2 dá ao recall peso quatro na média harmônica ponderada. A equipe escolheu F2 antes do teste para priorizar a cobertura, sem evidência de que perder um item custe quatro vezes mais.')
+order=['KNN','Árvore de Decisão','Random Forest','MLP','Dummy majoritária','Todos positivos']
+table('Tabela 2. Desempenho no teste histórico (n = 630)',['Modelo','Acur.','Precisão','Recall','F1','F2','AUC','FN','FP'],[[k]+[fmt(test.loc[k,m]) for m in ['acuracia','precisao','recall','F1','F2','AUC']]+[str(int(test.loc[k,m])) for m in ['FN','FP']] for k in order])
+p('O KNN lidera em precisão entre os quatro modelos, enquanto a MLP lidera em acurácia e AUC. A floresta tem maior recall, F1 e F2. A regra majoritária acerta 58,3% ao classificar tudo como menor. Indicar todos dá recall 1, mas produz 367 alertas falsos e F2 de 0,782.')
+fig('Figura 1. Matrizes no teste. Linhas representam a classe real e colunas a prevista. Fonte: cálculos da equipe sobre a amostra Cartpie.','matrizes_confusao_teste.png',14.4)
+p('Na floresta, os 307 verdadeiros negativos e 244 positivos corretos convivem com 60 alertas falsos e 19 populares perdidos. Ela encontra 15 populares a mais do que a árvore, ao preço de 11 alertas falsos adicionais. Em relação à MLP, os totais correspondentes são 13 e 16.')
+page()
+h('5. Discussão e escolha do modelo final')
+p('A Random Forest foi escolhida no desenvolvimento (F2 0,903). O teste apresentou F2 0,900, diferença de aproximadamente 0,004 a partir dos valores sem arredondamento. A estabilidade é compatível com generalização dentro da mesma captura. No KNN ponderado, o próprio exemplo de treino está a distância zero. O F2 de treino de 1,000 cai para 0,823 em validação, um sinal de memorização. A diferença é menor para árvore (0,020), floresta (0,018) e MLP (0,063).')
+fig('Figura 2. ROC no teste. AUC resume a ordenação dos escores ao percorrer os limiares. Fonte: cálculos da equipe.','curvas_roc_teste.png',7.8)
+p('A ROC confronta sensibilidade e taxa de falsos positivos. Uma AUC de 0,950 para a MLP e 0,947 para a floresta indica boa ordenação nas duas. Na ROC empírica, até 5% de falsos positivos, o maior recall observado é 0,726 na MLP e 0,654 na floresta. Até 20%, a floresta alcança 0,954 e a MLP 0,932. Esses pontos ilustram a forma das curvas. A comparação principal mantém a decisão original.')
+h('6. Limitações e próximos passos')
+p('Avaliações refletem exposição acumulada, participação seletiva e permanência no catálogo. Cores, preços e descontos podem ser respostas comerciais à popularidade. O estudo observa uma captura e uma categoria. A repetição do teste já conhecido verifica reprodutibilidade. Uma avaliação externa requer outra captura ou mercado. Coletas seriadas permitiriam comparar novas avaliações em janelas iguais desde o lançamento. Dados de impressões, vendas e campanhas ajudariam a distinguir alcance de interesse.')
+h('Conclusão',2)
+p('Para uma triagem que privilegia cobertura, a floresta oferece o melhor compromisso observado. A contribuição do FashionFlow é explicitar por que esse resultado depende tanto dos atributos da peça quanto do tempo que ela teve para acumular avaliações.')
+h('Referências',2)
+p('Cachon, G. P.; Swinney, R. (2011). The Value of Fast Fashion. Management Science, 57(4), 778–795. https://doi.org/10.1287/mnsc.1100.1303')
+p('Votiakov, A. / Cartpie (2026.11). SHEIN Product Catalogue. https://github.com/votiakov/shein-dataset')
+p('Scikit-learn. Model evaluation e Permutation feature importance. https://scikit-learn.org/stable/modules/model_evaluation.html · https://scikit-learn.org/stable/modules/permutation_importance.html')
+for referencia in doc.paragraphs[-3:]:
+    referencia.paragraph_format.space_before=Pt(1)
+    referencia.paragraph_format.space_after=Pt(1)
+    referencia.paragraph_format.line_spacing=1.0
+    for run in referencia.runs:
+        run.font.size=Pt(9)
+doc.save(OUT/'Relatorio_analitico_FashionFlow.docx')
+(OUT/'Relatorio_analitico_FashionFlow.md').write_text('\n\n'.join(md)+'\n',encoding='utf-8')
 
-def p(x): return f'{x:.1%}'
-def n(x): return f'{x:.3f}'
-def fmt_params(text):
-    try:
-        d=ast.literal_eval(text)
-        return ', '.join(f"`{k.replace('model__','')}` = `{v}`" for k,v in d.items())
-    except Exception: return str(text)
-
-def make_markdown():
-    lines=[
-        '# FashionFlow: classificação da popularidade de produtos de fast fashion',
-        '### Vestuário feminino SHEIN — mercado francês',
-        '**UECE · Ciência da Computação · Ciência de Dados · Projeto de Modelos Supervisionados e Avaliação**',
-        '',
-        '## 1. Problema e variável-alvo',
-        'O estudo classifica produtos do recorte francês de vestuário feminino segundo um limiar operacional de popularidade: `alta_popularidade = 1` quando `review_count >= 100`. O número de avaliações é um indicador indireto de popularidade, não representa vendas ou demanda. A amostra é transversal; o projeto não prevê tendências futuras.',
-        '',
-        '## 2. Amostragem, atributos e validação',
-        'A amostra selecionada contém 3.157 produtos Women Apparel: 1.380 positivos (43,71%) e 1.777 negativos (56,29%). A amostra francesa veio de um snapshot de 10/11/2026 e foi selecionada após comparar as proporções por país; a auditoria e a base alternativa estão documentadas em `references/dataset_selection.md`.',
-        'O teste corresponde a um fold de `StratifiedGroupKFold` com cinco folds (630 linhas; 263 positivas). Os demais quatro folds formam o treino (2.527 linhas). Validação cruzada interna também usa cinco folds agrupados. Em todas as partições, variantes do mesmo `spu` ficam juntas. A validação é estratificada para manter a proporção das classes. As transformações são ajustadas dentro dos pipelines/folds.',
-        'Preditores: preço, desconto percentual, número de cores, número de imagens, idade do produto em dias e categoria. Foram excluídos `review_count` (define o alvo), `rating` (informação pós-interação), `spu`/IDs/URLs, campos de estoque não informativos ou censurados, e variáveis de preço redundantes. `original_price` não entrou porque o desconto é derivado de `price` e `original_price`.',
-        '',
-        '## 3. Modelos e critério de seleção',
-        'Foram comparados KNN, Árvore de Decisão, Random Forest e MLP. F2-score médio foi definido previamente como métrica principal de seleção: ele atribui maior peso ao recall por priorizar a identificação de produtos populares. Essa prioridade é uma hipótese analítica, pois a base não contém custos financeiros de falsos negativos e falsos positivos. Threshold 0,5 foi mantido. A MLP foi buscada com 18 combinações reprodutíveis de 36 devido ao tempo de execução da grade completa; os demais modelos usaram GridSearch. Todos os candidatos estão em `results/tables/hyperparameter_search.csv`.',
-        '',
-        '### Validação cruzada — melhor configuração por modelo',
-        '| Modelo | F2 médio ± DP | Recall médio ± DP | Precisão média | F1 médio | AUC média | F2 treino médio |',
-        '|---|---:|---:|---:|---:|---:|---:|'
-    ]
-    for _,r in cv.sort_values('f2_cv_medio',ascending=False).iterrows():
-        lines.append(f"| {r.modelo} | {n(r.f2_cv_medio)} ± {n(r.f2_cv_dp)} | {n(r.recall_cv_medio)} ± {n(r.recall_cv_dp)} | {n(r.precision_cv_medio)} | {n(r.f1_cv_medio)} | {n(r.auc_cv_medio)} | {n(r.f2_treino_cv_medio)} |")
-    lines += ['', '**Hiperparâmetros escolhidos:**']
-    for _,r in hp.iterrows(): lines.append(f"- {r.modelo}: {fmt_params(r.parametros)}")
-    lines += ['', '## 4. Avaliação no teste reservado',
-        '| Modelo | Acurácia | Precisão | Recall | F1 | F2 | AUC | Especificidade | FN | FP |',
-        '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|']
-    for _,r in test[test.modelo.isin(cv.modelo)].sort_values('F2',ascending=False).iterrows():
-        lines.append(f"| {r.modelo} | {n(r.acuracia)} | {n(r.precisao)} | {n(r.recall)} | {n(r.F1)} | {n(r.F2)} | {n(r.AUC)} | {n(r.especificidade)} | {int(r.FN)} | {int(r.FP)} |")
-    lines += ['', f"A seleção pela validação cruzada escolheu **{name}** (F2 CV {n(candidate.f2_cv_medio)} ± {n(candidate.f2_cv_dp)}). No teste, esse modelo obteve acurácia {p(winner.acuracia)}, precisão {p(winner.precisao)}, recall {p(winner.recall)}, F1 {p(winner.F1)}, F2 {p(winner.F2)} e AUC {n(winner.AUC)}. A matriz de confusão tem TN={int(winner.TN)}, FP={int(winner.FP)}, FN={int(winner.FN)}, TP={int(winner.TP)}.",
-        f"A maior acurácia no teste foi de **{best_acc.modelo}** ({p(best_acc.acuracia)}); a maior AUC foi de **{best_auc.modelo}** ({n(best_auc.AUC)}). Assim, o modelo de maior acurácia não é automaticamente o melhor em todos os critérios. O Random Forest teve maior F2 e recall no teste: {p(rf.F2)} e {p(rf.recall)}, com 19 falsos negativos e 60 falsos positivos. A Árvore teve recall {p(tree.recall)}, 34 FN e 49 FP: reduzir FN aumentou FP no RF.",
-        'O baseline `DummyClassifier` prevê a classe majoritária, tem acurácia de 58,3% e recall zero. O baseline “todos positivos” alcança recall 100% e F2 de 0,782, mas especificidade zero e 367 falsos positivos. O Random Forest supera o baseline de todos positivos em F2 (0,900), mostrando ganho que não vem apenas de marcar todos como populares.',
-        '',
-        '## 5. Overfitting, estabilidade e decisão',
-        f"O Random Forest teve diferença F2 treino-CV de {n(rf.get('F2_treino_cv_medio',candidate.get('F2_treino_cv_medio',0))-candidate.f2_cv_medio) if 'F2_treino_cv_medio' in rf else n(candidate.f2_treino_cv_medio-candidate.f2_cv_medio)}; o notebook apresenta os gaps para cada família. KNN mostra gap de treino alto e merece atenção a overfitting. Os desvios e valores por fold estão exportados em `model_comparison_cv.csv`.",
-        f"A MLP teve {next((w['avisos_convergencia'] for w in warnings if w['modelo']=='MLP'),0)} avisos de não convergência na busca serial; as mensagens ficam em `convergence_warnings.json`. O limite de 500 iterações foi atingido nos ajustes sinalizados. Esse comportamento é considerado na interpretação; não se afirma que MLP convergiu em todas as configurações.",
-        f"Pelo critério previamente definido, **{name}** é o candidato final. No holdout seu F2 foi {n(winner.F2)}, em linha com o F2 CV {n(candidate.f2_cv_medio)}. O resultado descreve este recorte e esta partição, sem garantir desempenho futuro.",
-        '',
-        '## 6. Limitações e próximos passos',
-        '- `review_count` é proxy de popularidade, não medida direta de vendas; 1.001 significa 1.000 ou mais, limitando a análise da contagem exata acima desse ponto.',
-        '- Produtos antigos tiveram mais oportunidade de acumular avaliações; preço e desconto podem ter mudado depois de interações.',
-        '- Snapshot transversal, sem histórico temporal: não valida previsão futura ou tendência de moda.',
-        '- Recorte apenas de Women Apparel na França; não generalizar automaticamente para outros países/categorias.',
-        '- Custos financeiros de FP/FN, calibração e capacidade de ação comercial não estão na base.',
-        '- Próximos passos: nova coleta longitudinal, validação temporal, revisão de custos com negócio, calibração do threshold no treino e reavaliação independente.',
-        '',
-        '## Fonte e condições de uso',
-        'Votiakov, Andrii. *SHEIN Product Catalogue: Free Samples for the US, UK, Germany and France (10,000 products each)*, versão 2026.11, Cartpie. https://github.com/votiakov/shein-dataset. O autor permite avaliação/pesquisa com atribuição; o dataset bruto não deve ser revendido ou redistribuído. O arquivo bruto foi excluído dos artefatos finais.',
-        '',
-        '## Artefatos de evidência',
-        'Notebook: `notebooks/FashionFlow.ipynb`. Métricas: `results/tables/model_comparison_cv.csv` e `model_comparison_test.csv`. Matrizes: `results/figures/matrizes_confusao_teste.png`. ROC: `results/figures/curvas_roc_teste.png`. Hiperparâmetros: `results/tables/selected_hyperparameters.csv` e `hyperparameter_search.csv`.'
-    ]
-    return '\n'.join(lines)+'\n'
-
-md=make_markdown()
-(ROOT/'reports'/'Relatorio_analitico_FashionFlow.md').write_text(md,encoding='utf-8')
-
-doc=Document(); sec=doc.sections[0]
-sec.top_margin=Inches(.6); sec.bottom_margin=Inches(.6); sec.left_margin=Inches(.7); sec.right_margin=Inches(.7)
-normal=doc.styles['Normal']; normal.font.name='Aptos'; normal.font.size=Pt(9)
-doc.styles['Title'].font.name='Aptos Display'; doc.styles['Title'].font.size=Pt(23); doc.styles['Title'].font.color.rgb=RGBColor(15,54,70)
-for h in ['Heading 1','Heading 2']:
-    doc.styles[h].font.name='Aptos Display'; doc.styles[h].font.color.rgb=RGBColor(25,119,126)
-doc.styles['Heading 1'].font.size=Pt(14); doc.styles['Heading 2'].font.size=Pt(11)
-p0=doc.add_paragraph(); p0.alignment=WD_ALIGN_PARAGRAPH.CENTER
-r0=p0.add_run('FASHIONFLOW'); r0.bold=True; r0.font.color.rgb=RGBColor(25,119,126); r0.font.size=Pt(12)
-p0=doc.add_paragraph(style='Title'); p0.alignment=WD_ALIGN_PARAGRAPH.CENTER
-p0.add_run('Classificação da popularidade de produtos\nde fast fashion')
-p0=doc.add_paragraph(); p0.alignment=WD_ALIGN_PARAGRAPH.CENTER
-p0.add_run('Vestuário feminino SHEIN · mercado francês · snapshot 10/11/2026').italic=True
-
-doc.add_heading('1. Problema e variável-alvo',1)
-doc.add_paragraph('O objetivo é classificar produtos Women Apparel por popularidade usando review_count >= 100. O rótulo é um indicador indireto de popularidade, não representa vendas. O conjunto é um retrato transversal, portanto não prevê tendências futuras.')
-doc.add_paragraph('A amostra final tem 3.157 produtos, com 1.380 positivos (43,71%) e 1.777 negativos (56,29%). A classe positiva é alta popularidade. O limiar foi fixado antes do teste.')
-doc.add_heading('2. Amostragem, atributos e validação',1)
-doc.add_paragraph('O teste é um fold de StratifiedGroupKFold com 5 folds (630 linhas; 263 positivas), e os outros quatro folds formam o treino (2.527 linhas). A validação cruzada interna também tem cinco folds agrupados. Variantes que compartilham spu permanecem na mesma partição. Os pipelines ajustam imputação, escala e one-hot encoding dentro de cada fold.')
-doc.add_paragraph('Atributos: preço, desconto, cores, imagens, idade do produto e categoria. Excluíram-se review_count (alvo), rating (pós-interação), identificadores/URLs, in_stock constante, estoque censurado e campos redundantes. A idade é calculada entre a data de coleta e a data de criação; as datas ausentes são imputadas dentro do pipeline.')
-doc.add_heading('3. Modelos e hiperparâmetros',1)
-doc.add_paragraph('Compararam-se KNN, Árvore de Decisão, Random Forest e MLP. O critério primário, fixado antes do teste, é F2 médio na validação cruzada, favorecendo recall como hipótese de decisão comercial; não há custos financeiros para confirmar que FN custa mais. Threshold inicial: 0,5. A MLP utilizou 18 combinações reprodutíveis de 36 pela duração da grade completa; os demais modelos usaram GridSearch.')
-t=doc.add_table(rows=1,cols=7); t.style='Light Shading Accent 1'; t.alignment=WD_TABLE_ALIGNMENT.CENTER
-for c,v in zip(t.rows[0].cells,['Modelo','F2 CV ± DP','Recall CV ± DP','Precisão','F1','AUC','F2 treino']): c.text=v
-for _,r in cv.sort_values('f2_cv_medio',ascending=False).iterrows():
-    row=t.add_row().cells
-    vals=[r.modelo,f"{n(r.f2_cv_medio)} ± {n(r.f2_cv_dp)}",f"{n(r.recall_cv_medio)} ± {n(r.recall_cv_dp)}",n(r.precision_cv_medio),n(r.f1_cv_medio),n(r.auc_cv_medio),n(r.f2_treino_cv_medio)]
-    for c,v in zip(row,vals): c.text=str(v)
-doc.add_heading('Hiperparâmetros escolhidos',2)
-for _,r in hp.iterrows(): doc.add_paragraph(f"{r.modelo}: {fmt_params(r.parametros)}",style='List Bullet')
-doc.add_heading('4. Avaliação no teste reservado',1)
-t=doc.add_table(rows=1,cols=10); t.style='Light Shading Accent 1'; t.alignment=WD_TABLE_ALIGNMENT.CENTER
-for c,v in zip(t.rows[0].cells,['Modelo','Acc.','Precisão','Recall','F1','F2','AUC','Esp.','FN','FP']): c.text=v
-for _,r in test[test.modelo.isin(cv.modelo)].sort_values('F2',ascending=False).iterrows():
-    row=t.add_row().cells; vals=[r.modelo,n(r.acuracia),n(r.precisao),n(r.recall),n(r.F1),n(r.F2),n(r.AUC),n(r.especificidade),int(r.FN),int(r.FP)]
-    for c,v in zip(row,vals): c.text=str(v)
-doc.add_paragraph(f"A seleção CV escolheu {name} (F2 {n(candidate.f2_cv_medio)} ± {n(candidate.f2_cv_dp)}). No teste: acurácia {p(winner.acuracia)}, precisão {p(winner.precisao)}, recall {p(winner.recall)}, F1 {p(winner.F1)}, F2 {p(winner.F2)}, AUC {n(winner.AUC)}. Matriz: TN {int(winner.TN)}, FP {int(winner.FP)}, FN {int(winner.FN)}, TP {int(winner.TP)}.")
-doc.add_paragraph(f"Maior acurácia no teste: {best_acc.modelo} ({p(best_acc.acuracia)}). Maior AUC: {best_auc.modelo} ({n(best_auc.AUC)}). O Random Forest teve F2 {p(rf.F2)}, recall {p(rf.recall)}, 19 FN e 60 FP; a Árvore teve recall {p(tree.recall)}, 34 FN e 49 FP. Houve trade-off: o RF encontrou mais produtos populares e também sinalizou mais itens de menor popularidade.")
-doc.add_paragraph('O Dummy majoritário obteve acurácia 58,3% e recall zero. “Todos positivos” obteve recall 100%, mas especificidade zero e 367 falsos positivos. O F2 do Random Forest supera o baseline “todos positivos”, mostrando que o resultado não decorre apenas de prever a classe positiva em todos os casos.')
-doc.add_heading('5. Ajuste, limitações e próximos passos',1)
-doc.add_paragraph(f"F2 treino médio do candidato {n(candidate.f2_treino_cv_medio)} versus F2 CV {n(candidate.f2_cv_medio)}. A MLP registrou {next((w['avisos_convergencia'] for w in warnings if w['modelo']=='MLP'),0)} avisos de não convergência na busca serial (limite de 500 iterações); mensagens detalhadas estão no JSON e a limitação é considerada na comparação. Tabelas exportam médias, desvios e resultados por fold.")
-for bullet in [
-    'review_count é proxy, não vendas; 1.001 significa 1.000 ou mais.',
-    'Produtos antigos acumularam avaliações por mais tempo; preço/desconto podem ser posteriores às avaliações.',
-    'Snapshot sem série temporal: não demonstra causalidade ou tendência futura.',
-    'Resultados limitados a Women Apparel na França; não generalizar automaticamente.',
-    'Custos de FP/FN e capacidade de ação comercial não estão na base.',
-    'Próximo passo: nova coleta longitudinal, validação temporal e definição de threshold com custos reais.'
-]: doc.add_paragraph(bullet,style='List Bullet')
-doc.add_paragraph(f"Conclusão: {name} é o candidato final pelo critério previamente fixado de F2 CV; a evidência no holdout é F2 {n(winner.F2)} e recall {p(winner.recall)}. A recomendação limita-se a esta amostra e não equivale a prever vendas ou tendências.")
-doc.add_heading('Fonte e licença de uso',1)
-doc.add_paragraph('Votiakov, Andrii. SHEIN Product Catalogue: Free Samples for the US, UK, Germany and France (10,000 products each), versão 2026.11. Cartpie. https://github.com/votiakov/shein-dataset. Uso para avaliação/pesquisa com atribuição; sem revenda ou redistribuição do dataset bruto. O arquivo bruto não acompanha estes artefatos.')
-for table in doc.tables:
-    for row in table.rows:
-        for cell in row.cells:
-            for para in cell.paragraphs:
-                for run in para.runs: run.font.size=Pt(7.5)
-doc.save(ROOT/'reports'/'Relatorio_analitico_FashionFlow.docx')
-print('Relatórios gerados. Candidato:',name,'F2 CV:',candidate.f2_cv_medio,'F2 teste:',winner.F2)

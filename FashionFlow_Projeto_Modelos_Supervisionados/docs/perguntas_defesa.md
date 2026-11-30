@@ -1,19 +1,37 @@
-# Perguntas poss?veis da professora
+# Perguntas para a defesa de FashionFlow
 
-1. **Por que escolher a Fran?a?** Entre os pa?ses examinados, o recorte franc?s de Women Apparel tinha 3.157 itens e 43,71% de positivos, permitindo uma compara??o razoavelmente equilibrada. A escolha foi feita antes do teste; n?o se afirma que a Fran?a represente outros mercados.
-2. **Por que o limite de 100 avalia??es?** Foi definido como regra operacional para a classe positiva antes da avalia??o. No recorte, resultou em 1.380 produtos positivos e 1.777 negativos. N?o ? um padr?o universal nem representa unidades vendidas.
-3. **O que ? `review_count=1001`?** A documenta??o da fonte usa 1001 para representar 1.000 avalia??es ou mais. H? 631 linhas com esse valor; portanto, acima desse ponto a contagem ? censurada.
-4. **Por que dividir por `spu`?** As variantes de um mesmo produto podem compartilhar informa??o. Ao manter cada grupo em apenas uma parti??o, reduzimos o risco de uma avalia??o artificialmente otimista por vazamento entre treino e valida??o/teste.
-5. **Por que `review_count` e `rating` n?o s?o preditores?** A contagem define o alvo e seria vazamento direto. `rating` ? resultado de intera??o dos consumidores e, neste recorte, as 890 aus?ncias s?o todas de produtos sem avalia??es; tamb?m n?o estaria dispon?vel de forma independente para prever o alvo definido.
-6. **Por que F2?** O crit?rio prioriza recall mais que precis?o: F2 = 5PR/(4P+R). Essa ? uma escolha anal?tica para buscar produtos populares; sem dados de custo, n?o equivale a uma otimiza??o financeira comprovada.
-7. **Qual foi o resultado da valida??o cruzada?** Random Forest teve o maior F2 m?dio: 0,903 (DP 0,019) e recall m?dio 0,923. ?rvore: F2 0,871; MLP: 0,867; KNN: 0,823.
-8. **Qual foi o resultado do holdout?** Random Forest teve F2 0,900, recall 0,928 e AUC 0,947. MLP teve maior acur?cia (0,879) e AUC (0,950); isso n?o muda a escolha pelo F2 previamente definido.
-9. **O modelo escolhido ? sempre o melhor?** N?o. Depende da m?trica e do custo de erro. No teste, Random Forest teve 19 falsos negativos e 60 falsos positivos; a ?rvore teve 34 falsos negativos e 49 falsos positivos. A floresta recuperou mais positivos, ao custo de mais alertas falsos.
-10. **Como se compara com ?todos positivos??** A regra trivial tem recall 1, mas especificidade 0 e F2 0,782. O Random Forest melhora o F2 para 0,900 mantendo especificidade de 0,837; n?o ? apenas um ganho de recall por classificar tudo como positivo.
-11. **H? sinais de sobreajuste?** KNN tem F2 m?dio de treino 1,000 e valida??o 0,823, um gap grande. MLP tem gap (treino 0,931 vs valida??o 0,867) e avisos de converg?ncia; sua avalia??o deve ser vista com cautela. O Random Forest foi mais equilibrado (treino 0,921; valida??o 0,903).
-12. **O que significa a EDA?** Ela descreve distribui??es e associa??es nos dados de treino. Diferen?as entre caixas/histogramas n?o demonstram causalidade nem que alterar pre?o, desconto ou imagens causaria mais avalia??es.
-13. **O estudo prev? tend?ncia futura ou vendas?** N?o. ? classifica??o transversal do r?tulo observado numa captura do cat?logo em 10/11/2026. N?o h? s?rie temporal de vendas ou demanda.
-14. **Por que n?o aplicar PCA?** N?o houve necessidade estabelecida de redu??o dimensional. A categoria foi codificada dentro do pipeline, e uma redu??o sem diagn?stico poderia diminuir interpretabilidade sem benef?cio demonstrado.
-15. **Como trataram os dados ausentes?** As 11 datas de cria??o ausentes fazem a idade ficar ausente e s?o imputadas pela mediana dentro do pipeline. As 890 notas ausentes foram identificadas como pertencentes a itens sem avalia??es; nota n?o foi usada como preditor.
-16. **Qual ? a limita??o do conjunto?** ? uma amostra de cat?logo de um mercado/categoria, atributos observacionais, popularidade aproximada por avalia??es acumuladas e contagem censurada. Resultados n?o devem ser generalizados automaticamente.
-17. **Como a fonte ? atribu?da?** O projeto identifica Andrii Votiakov/Cartpie e as condi??es da vers?o consultada. O arquivo bruto n?o est? distribu?do; o README orienta extra?-lo localmente da fonte original.
+**O que restou da ideia original?** A pergunta sobre a velocidade da moda e a circulação de referências. O método mudou após a orientação da professora. Escolhemos uma medida que o catálogo efetivamente registra, a avaliação acumulada de uma peça.
+
+**Por que a base francesa? E por que cem?** A amostra francesa permite observar atributos e avaliações na mesma data, tem 3.157 peças do segmento e 43,71% de positivos. A planilha de evasão pertence ao exemplo autorizado a ser substituído. A base alternativa do Kaggle carece do campo necessário. Cem é uma convenção fixada na análise preliminar. Outra convenção definiria outro estudo.
+
+**A idade torna a resposta óbvia?** Isolada, ela chega a 0,775 de F2 médio. Os atributos comerciais sozinhos chegam a 0,789 e o conjunto a 0,903. Há informação conjunta, mas a idade evidencia que estamos classificando interesse acumulado. Comparar itens na mesma faixa de tempo desde o lançamento seria uma próxima investigação.
+
+**Podemos aumentar as cores para tornar uma peça popular?** A associação admite a direção inversa: uma loja pode adicionar cores depois que o produto ganha visibilidade. Não observamos a sequência das decisões. A queda de 0,116 de F2 na permutação mede dependência da floresta.
+
+**Por que duas medianas diferentes para a classe alta?** São 510 dias no recorte completo e 519,5 no desenvolvimento. Para tomar decisões de modelagem usamos o desenvolvimento. A descrição retrospectiva do recorte completo atende à conferência dos números da auditoria.
+
+**Qual a consequência da censura em 1.001?** A classe acima de cem permanece identificável. As 631 contagens censuradas impedem distinguir mil de várias dezenas de milhares de avaliações. Correlações com a contagem registrada também são afetadas.
+
+**Por que usar SPU se há apenas vinte pares?** Identificadores de produto são únicos, mas as variantes do mesmo SPU podem compartilhar atributos e avaliações. Mesmo poucos pares justificam mantê-los juntos. O notebook verifica a interseção vazia no holdout e em cada fold.
+
+**Como evitar vazamento?** Tiramos a contagem e a nota dos preditores, usamos data de coleta como referência para idade, e ajustamos imputação, escala e categorias aprendidas exclusivamente nas linhas de ajuste de cada fold. As 890 notas ausentes correspondem a produtos sem avaliações.
+
+**Por que excluir preço original e por que dispensar PCA?** Preço atual, original e desconto têm relação aritmética até o arredondamento. Mantemos preço e desconto por sua interpretação. A codificação cria indicadores esparsos por categoria. A seleção de entradas atende à redução justificada e permite comparar idade e cores diretamente. Não se testou benefício adicional de PCA.
+
+**O que o k altera?** Um k pequeno reage a vizinhos muito locais; um k maior suaviza a votação e pode misturar regiões. Foram testados 3, 5, 7, 11, 15 e 21. A melhor combinação foi 15, Manhattan e peso pela distância. No treino, o próprio ponto pode dominar o voto por estar a distância zero. F2 de treino 1,000 e de validação 0,823 sugerem memorização.
+
+**Por que F2?** Buscamos alta cobertura na triagem. Para precisão P e recall R, F2 = 5PR/(4P+R). A escolha dá maior peso ao recall na média harmônica. Isso expressa uma preferência da equipe. Sem custos de revisão e de oportunidade conhecidos, não se pode converter o peso em dinheiro.
+
+**Qual o custo observado dessa escolha?** Diante da MLP, a floresta localiza 13 positivos a mais e gera 16 indicações falsas adicionais. Diante da árvore, encontra 15 a mais e produz 11 falsos alertas adicionais. Uma equipe precisa decidir se tem capacidade para revisar esses alertas.
+
+**Por que a maior AUC ou a maior acurácia não decidiu?** AUC resume a ordenação ao variar o limiar. Acurácia conta acertos de ambas as classes. A MLP liderou nessas duas métricas e a floresta liderou em F1 e F2. O KNN apresentou a maior precisão entre os quatro. Foram examinados os erros de cada modelo no ponto de decisão utilizado.
+
+**Por que manter o baseline que indica tudo?** Uma medida com ênfase em recall poderia premiar uma regra trivial. Indicar todos atinge recall 1 e F2 0,782, mas revisaria os 367 negativos. A floresta chega a F2 0,900 e preserva 307 verdadeiros negativos.
+
+**O que a busca desigual permite concluir?** Comparamos os melhores candidatos encontrados nas grades declaradas. Foram 24, 72, 72 e 18 configurações. Folds e métrica são iguais; custo, cobertura e sensibilidade ao ajuste variam. A MLP não teve as 36 combinações esgotadas. Aumentar o orçamento seria outro experimento de desenvolvimento.
+
+**Um aviso da MLP significa previsão inválida?** O otimizador atingiu 500 iterações antes do critério de parada. O modelo continua produzindo escores, mas seu desempenho depende desse orçamento. O [registro individual](../results/tables/mlp_convergencia_por_ajuste.csv) contém iterações, avisos, parâmetros e a marca de configuração selecionada. A rede escolhida atingiu o limite nos cinco folds e no reajuste. No primeiro ajuste com aviso de outra configuração, o teste de sensibilidade no desenvolvimento elevou o teto de 500 para 1.000. O aviso persistiu e o F2 desse fold passou de 0,8275 para 0,8150. Esse caso não representa todos os candidatos.
+
+**O teste repetido vale como nova validação?** É uma conferência computacional no mesmo holdout. Não reescolhemos atributos, parâmetros, arquitetura, modelo nem limiar a partir dele. A independência adicional viria de outra amostra ou captura posterior.
+
+**O que falta para falar de tendências ou de vendas?** Coletas sucessivas com novas avaliações por intervalo, posição no catálogo e campanhas. Vendas exigiriam transações. A discussão sobre dupes exigiria vínculos entre peças de referência e reproduções. Esses são desdobramentos que preservam a pergunta cultural original.

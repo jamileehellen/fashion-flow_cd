@@ -5,7 +5,7 @@
     "mensagens":[
 
     ],
-    "segundos_busca":33.1790559292
+    "segundos_busca":57.9626383781
   },
   {
     "modelo":"Árvore de Decisão",
@@ -13,7 +13,7 @@
     "mensagens":[
 
     ],
-    "segundos_busca":17.648704052
+    "segundos_busca":36.733366251
   },
   {
     "modelo":"Random Forest",
@@ -21,7 +21,7 @@
     "mensagens":[
 
     ],
-    "segundos_busca":108.4343080521
+    "segundos_busca":241.5850543976
   },
   {
     "modelo":"MLP",
@@ -29,6 +29,6 @@
     "mensagens":[
       "Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet."
     ],
-    "segundos_busca":409.7939462662
+    "segundos_busca":810.2928779125
   }
 ]

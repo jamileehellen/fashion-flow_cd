@@ -1,21 +1,25 @@
-# Checklist da atividade e evid?ncias
+﻿# Matriz de rastreabilidade da atividade
 
-| Crit?rio | Evid?ncia no projeto | Estado |
+Referência primária: **Projeto de Modelos Supervisionados e Avaliação**, professora Ana Luiza Bessa de P. Barros, UECE, cinco páginas. As páginas 1 e 3 autorizam e contextualizam o tema alternativo. A descrição do arquivo de evasão nas páginas 3–4 pertence ao exemplo original. Aplicamos sua lógica de excluir identificadores aos IDs e SPUs do catálogo.
+
+| Natureza | Exigência e localização no PDF | Onde conferir a implementação e a interpretação |
 |---|---|---|
-| Problema, hip?tese e alvo operacional | Relat?rio, se??o 1; introdu??o do notebook | Conclu?do |
-| Auditoria e justificativa do conjunto de dados | `references/dataset_selection.md`; notebook, se??es 1?3 | Conclu?do |
-| Holdout separado antes da modelagem e manifesto | `results/tables/split_manifest.csv`; notebook, se??o 4 | Conclu?do |
-| Valida??o cruzada estratificada e agrupada por `spu` | `StratifiedGroupKFold`, asserts e m?tricas por fold | Conclu?do |
-| EDA sem uso do teste | Notebook, se??o 5; figuras em `results/figures/eda_*_treino.png` | Conclu?do |
-| Quatro modelos obrigat?rios e pr?-processamento em pipeline | Notebook, se??es 6?8 | Conclu?do |
-| Busca de hiperpar?metros reprodut?vel | `hyperparameter_search.csv`; `selected_hyperparameters.csv` | Conclu?do |
-| Baselines e m?tricas relevantes | Tabelas CV e teste; notebook, se??es 9?11 | Conclu?do |
-| Curvas ROC e matrizes de confus?o | `curvas_roc_teste.png`; `matrizes_confusao_teste.png` | Conclu?do |
-| Trade-off de FP/FN, estabilidade e sobreajuste | Relat?rio, se??es 4?6; CV por fold | Conclu?do |
-| Limita??es, validade e pr?ximos passos | Relat?rio, se??o 6; notebook, conclus?o | Conclu?do |
-| Relat?rio e apresenta??o coerentes com resultados | `reports/`; `presentation/` | Conclu?do |
-| Perguntas de defesa respondidas | `docs/perguntas_defesa.md` | Conclu?do |
-| Fonte, atribui??o e condi??es de uso | `references/dataset_selection.md`; `references/CITATION.cff` | Conclu?do; bruto n?o inclu?do |
-| Reprodutibilidade e instru??es de execu??o | `README.md`; `requirements.txt`; `src/prepare_data.py` | Conclu?do |
+| Obrigatória | Tema coerente e resposta à pergunta central com mais de uma métrica (§§1–2, pp. 1–2; §§7, 12, pp. 3 e 5) | [Notebook, abertura e §11](../notebooks/FashionFlow.ipynb), [relatório, §§1 e 5](../reports/Relatorio_analitico_FashionFlow.pdf) |
+| Obrigatória | Construir, ajustar e comparar KNN, árvore, ensemble e MLP (§3, pp. 1–2) | Notebook §§6–8; relatório §§3–4; [configurações testadas](../results/tables/hyperparameter_search.csv) |
+| Obrigatória | Separar treino e teste, restringir ajuste e escolha ao treino (§§3, 7, 11, pp. 2–4) | Notebook §§4, 7–8; relatório §2; [manifesto do holdout](../results/tables/split_manifest.csv) |
+| Obrigatória | K-fold interno e condições comparáveis (§§3, 7, 11) | Notebook §4 e §§6–7, asserções de disjunção; cinco colunas por métrica na [tabela de CV](../results/tables/model_comparison_cv.csv) |
+| Obrigatória | Notebook executável de preparação, treinamento, ajuste, validação e avaliação (§5, p. 2) | [Notebook executado](../notebooks/FashionFlow.ipynb), [dependências](../requirements.txt) e [instruções](../README.md) |
+| Obrigatória | Relatório curto com comparação e escolha fundamentada (§5, p. 2) | [Relatório PDF](../reports/Relatorio_analitico_FashionFlow.pdf) e [editável](../reports/Relatorio_analitico_FashionFlow.docx) |
+| Sugerida no PDF, adotada | Seis seções centrais (§6, p. 3) | §§1–6 do relatório, entre introdução e conclusão |
+| Obrigatória | Tabela com acurácia, precisão, recall, F1 e AUC (§5, p. 2; §§10–11, p. 4) | Relatório tabela 2; notebook §8; [CSV com F2, especificidade e contagens](../results/tables/model_comparison_test.csv) |
+| Obrigatória | Matrizes do final e dos principais modelos, erros contextualizados (§§3, 5, 7, 10–11) | Relatório figura 1 e §§4–5; notebook §§8–9; [seis matrizes](../results/figures/matrizes_confusao_teste.png) |
+| Obrigatória | Curvas ROC e AUC (§§3, 5, 10–11, pp. 2–5) | Relatório figura 2; notebook §9; [pontos da ROC](../results/tables/roc_teste.csv) |
+| Obrigatória | Principais hiperparâmetros avaliados e escolhidos (§5, p. 3) | Notebook §§6–7; relatório tabela 1; [seleção final](../results/tables/selected_hyperparameters.csv) |
+| Obrigatória | Trade-off precisão/recall, escolha contextual e generalização (§§2, 7, 11–12) | Relatório §§4–6; notebook §§10–11; slides 10–16 |
+| Obrigatória | Vantagens, limitações e clareza dos materiais (§§3, 5, 11–12) | Relatório §§3–6, roteiro e notebook; [auditoria](auditoria_cientifica.md) |
+| Orientadora | Estratificação, efeito de k, profundidade, configurações MLP, árvore × ensemble, acurácia × AUC, estabilidade e overfitting (§4, p. 2) | Notebook §§4, 6–11; relatório §§2–5; [perguntas de defesa](perguntas_defesa.md) |
+| Complementar | F2, dois baselines, controle por SPU, EDA de exposição e importância | Notebook §§3–8; [ablação](../results/tables/ablacao_idade_cv.csv), [permutações](../results/tables/permutacao_cv.csv) |
+| Complementar | Auditoria de empates, convergência e limites do orçamento | [Empates por modelo](../results/tables/auditoria_empates.csv), [ajustes da MLP](../results/tables/mlp_convergencia_por_ajuste.csv) |
+| Complementar | Identidade editorial, oito tópicos do ODP retomados, autoria e preparação oral | [Slides editáveis](../presentation/FashionFlow_apresentacao.pptx), [roteiro](../presentation/Roteiro_apresentacao.md), [defesa](perguntas_defesa.md) |
 
-**Ponto a declarar na apresenta??o:** a classe popularidade ? definida por avalia??es acumuladas (com contagem limitada no topo), e o estudo ? transversal. O resultado n?o prev? vendas nem tend?ncias futuras.
+A apresentação usa o tema substituto permitido no §1 do PDF. As referências a clientes, 90 dias, 900 registros e 21 campos descrevem o exercício de evasão; suas quantidades não se aplicam ao recorte de moda.
