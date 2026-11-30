@@ -1,0 +1,7 @@
+data/raw/*.csv
+data/raw/*.parquet
+data/source_zip/
+.ipython/
+.matplotlib_cache/
+__pycache__/
+*.pyc

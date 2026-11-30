@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "Please cite the source dataset when reusing this project."
+type: dataset
+title: "SHEIN Product Catalogue: Free Samples for the US, UK, Germany and France (10,000 products each)"
+authors:
+  - family-names: Votiakov
+    given-names: Andrii
+date-released: 2026-11-11
+version: "2026.11"
+url: "https://github.com/votiakov/shein-dataset"
+license-url: "https://github.com/votiakov/shein-dataset#terms"

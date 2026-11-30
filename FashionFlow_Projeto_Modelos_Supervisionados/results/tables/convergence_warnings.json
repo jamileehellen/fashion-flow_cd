@@ -1,0 +1,34 @@
+[
+  {
+    "modelo":"KNN",
+    "avisos_convergencia":0,
+    "mensagens":[
+
+    ],
+    "segundos_busca":33.1790559292
+  },
+  {
+    "modelo":"Árvore de Decisão",
+    "avisos_convergencia":0,
+    "mensagens":[
+
+    ],
+    "segundos_busca":17.648704052
+  },
+  {
+    "modelo":"Random Forest",
+    "avisos_convergencia":0,
+    "mensagens":[
+
+    ],
+    "segundos_busca":108.4343080521
+  },
+  {
+    "modelo":"MLP",
+    "avisos_convergencia":32,
+    "mensagens":[
+      "Stochastic Optimizer: Maximum iterations (500) reached and the optimization hasn't converged yet."
+    ],
+    "segundos_busca":409.7939462662
+  }
+]
