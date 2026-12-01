@@ -102,4 +102,3 @@ Para recriar os materiais editáveis depois do notebook, execute `python src/gen
 - **Jamile, Jaime e Joaquim**. Universidade Estadual do Ceará, Centro de Ciência e Tecnologia, Ciência da Computação. Disciplina de Ciência de Dados. Professora Ana Luiza Bessa de P. Barros. 2026.
 
 
-O banner do README foi desenhado para esta edição com tipografia e traços de modelagem de vestuário. As duas fotografias da apresentação provêm do ODP da equipe. A licença externa para publicação dessas fotos permanece sem comprovação nos arquivos fornecidos.
