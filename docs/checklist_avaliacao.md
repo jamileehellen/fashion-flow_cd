@@ -1,4 +1,4 @@
-﻿# Matriz de rastreabilidade da atividade
+# Matriz de rastreabilidade da atividade
 
 Referência primária: **Projeto de Modelos Supervisionados e Avaliação**, professora Ana Luiza Bessa de P. Barros, UECE, cinco páginas. As páginas 1 e 3 autorizam e contextualizam o tema alternativo. A descrição do arquivo de evasão nas páginas 3–4 pertence ao exemplo original. Aplicamos sua lógica de excluir identificadores aos IDs e SPUs do catálogo.
 
@@ -23,3 +23,13 @@ Referência primária: **Projeto de Modelos Supervisionados e Avaliação**, pro
 | Complementar | Identidade editorial, oito tópicos do ODP retomados, autoria e preparação oral | [Slides editáveis](../presentation/FashionFlow_apresentacao.pptx), [roteiro](../presentation/Roteiro_apresentacao.md), [defesa](perguntas_defesa.md) |
 
 A apresentação usa o tema substituto permitido no §1 do PDF. As referências a clientes, 90 dias, 900 registros e 21 campos descrevem o exercício de evasão; suas quantidades não se aplicam ao recorte de moda.
+
+### Evidências da revisão final
+
+| Natureza | Questão da atividade | Evidência |
+|---|---|---|
+| Orientadora (§4) | Efeito de k, profundidade, número de árvores e configurações da rede | Notebook §7, “O que mudou ao variar os hiperparâmetros?”, relatório §3 e [busca original](../results/tables/hyperparameter_search.csv). As comparações usam F2 nos folds internos. |
+| Obrigatória (§§1, 5–6) | Definição e justificativa do alvo | Relatório §1, notebook §5 e [oito faixas exclusivamente no desenvolvimento](../results/tables/faixas_avaliacoes_desenvolvimento.csv). |
+| Obrigatória (§§3, 7) | Reproduzir a separação e preservar o teste | Notebook §§1 e 4, [verificação de integridade](../src/particoes.py), [índices do holdout](../results/tables/split_manifest.csv) e [folds de validação por linha](../results/tables/folds_internos.csv). |
+| Complementar | Sensibilidade da MLP selecionada ao orçamento | [Comparação pareada de 500 e 1.000 iterações](../results/tables/mlp_selecionada_limite_cv.csv), nos cinco folds do desenvolvimento. |
+| Complementar | Apoio visual à comunicação dos limites e métodos | Slides 3 e 8, [roteiro](../presentation/Roteiro_apresentacao.md) e [banner original](../presentation/visuais/fashionflow_banner.svg). |

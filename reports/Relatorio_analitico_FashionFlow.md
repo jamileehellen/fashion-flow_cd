@@ -16,13 +16,19 @@ A velocidade virou o problema. Redes sociais, referências de luxo e versões ac
 
 ## 1. Problema e variável-alvo
 
+O objetivo geral é comparar quatro classificadores quanto à capacidade de identificar os itens que acumularam pelo menos cem avaliações e investigar quanto dessa classificação depende do tempo de exposição e dos atributos comerciais.
+
 Cada linha descreve uma oferta observada na França em 10 de novembro de 2026. Definimos alta popularidade como pelo menos 100 avaliações. A regra identifica 1.380 itens, ou 43,71% da amostra. Os 1.777 restantes formam a classe menor. Uma avaliação pressupõe participação do consumidor. Vendas, alcance e exposição a campanhas permanecem desconhecidos. A referência para o rótulo é acumulada e o código 1.001 reúne todas as contagens de mil ou mais.
+
+Cem avaliações definem um patamar legível de interação acumulada, abaixo da censura da fonte. No desenvolvimento, 717 itens têm zero avaliações, 564 têm de 1 a 49, 129 têm de 50 a 99, 144 têm de 100 a 199 e 973 têm 200 ou mais. O corte conserva 1.410 exemplos abaixo e 1.117 acima ou no limiar. As faixas dão contexto à convenção definida previamente. Não foi feita uma busca de limiar por desempenho.
 
 ## 2. Amostragem e validação
 
 Das 10.000 linhas francesas da Cartpie, 3.157 pertencem a Women Apparel. A alternativa do Kaggle oferece preços e descrições, mas carece de contagem de avaliações. O recorte francês reúne um segmento reconhecível e a distribuição mais próxima do equilíbrio entre os quatro países examinados. Como a seleção preliminar considerou essas proporções, os resultados são condicionais a esse mercado.
 
 Com semente 42, o primeiro de cinco folds estratificados por grupo tornou-se o teste (630 itens). Nos outros 2.527, cinco folds internos compartilhados orientaram a busca. O SPU manteve juntas as variantes de 20 produtos com duas linhas cada. Houve zero grupos em comum nos dois lados de cada partição. Imputação mediana, padronização e codificação de categoria foram ajustadas apenas na parcela de treino de cada fold.
+
+Como a escolha do melhor entre muitos candidatos pode favorecer resultados fortuitos da validação, a busca foi restrita ao desenvolvimento (Cawley e Talbot, 2010). O manifesto histórico fixa o holdout e a validação de cada produto nos cinco folds.
 
 ### Leitura do catálogo
 
@@ -43,9 +49,11 @@ As seis entradas foram preço atual, desconto, número de cores, número de imag
 | Random Forest (72) | 100 árvores, prof. 10, folha 5, sqrt, balanced | 0,921 | 0,903 ± 0,019 |
 | MLP (18) | 32 neurônios, tanh, α 0,01, taxa 0,001 | 0,931 | 0,867 ± 0,018 |
 
-O KNN variou k (3 a 21), pesos e distância. A árvore variou critério, profundidade, mínimo de divisão e folha. A floresta variou árvores (100 ou 200), profundidade, folhas, atributos por divisão e pesos. A MLP amostrou 18 de 36 combinações de arquitetura, ativação, regularização e taxa de aprendizado. O custo limitou a cobertura da MLP. Os mesmos folds tornam as pontuações comparáveis para as configurações efetivamente testadas.
+Nas grades completas, a média de F2 entre configurações do KNN subiu de 0,793 com k=3 para 0,819 com k=11 e chegou a 0,820 com k=21. A árvore atingiu 0,868 com profundidade 5, contra 0,847 com 3 e 0,853 sem limite. Na floresta de 100 árvores, aprofundar de 5 para 10 elevou a média de 0,821 para 0,860. Duplicar o número de árvores, mantendo os demais parâmetros vencedores, reduziu F2 de 0,9034 para 0,9001.
 
-A MLP emitiu 32 avisos no limite de 500 iterações. Entre os cinco folds da configuração escolhida, 5 alcançaram o limite com aviso. O reajuste usou 500 iterações e também emitiu aviso. Os resultados descrevem a rede sob esse orçamento. Em um diagnóstico restrito ao primeiro ajuste com aviso (candidato 3, fold 1), elevar o teto para 1.000 manteve o aviso e reduziu F2 de 0,827 para 0,815. Trata-se de uma configuração e uma validação.
+A MLP amostrou 18 de 36 configurações por custo. Com 32 neurônios, tanh e α=0,01, elevar a taxa de aprendizado de 0,001 para 0,01 fez os avisos passarem de cinco para zero nos folds, enquanto o F2 caiu de 0,867 para 0,841. A parada do otimizador e a qualidade da regra de classificação são critérios distintos.
+
+A MLP emitiu 32 avisos no limite de 500 iterações. Entre os cinco folds da configuração escolhida, 5 alcançaram o limite com aviso. O reajuste usou 500 iterações e também emitiu aviso. Os resultados descrevem a rede sob esse orçamento. Na configuração selecionada, elevar o teto para 1.000 nos mesmos cinco folds manteve os cinco avisos. O F2 médio passou de 0,8672 para 0,8606 e a AUC de 0,9529 para 0,9512. Mantivemos a avaliação histórica com 500 iterações.
 
 ### O quanto a floresta depende do tempo?
 
@@ -99,5 +107,7 @@ Para uma triagem que privilegia cobertura, a floresta oferece o melhor compromis
 Cachon, G. P.; Swinney, R. (2011). The Value of Fast Fashion. Management Science, 57(4), 778–795. https://doi.org/10.1287/mnsc.1100.1303
 
 Votiakov, A. / Cartpie (2026.11). SHEIN Product Catalogue. https://github.com/votiakov/shein-dataset
+
+Cawley, G. C. e Talbot, N. L. C. (2010). On Over-fitting in Model Selection and Subsequent Selection Bias in Performance Evaluation. JMLR, 11, 2079–2107. https://www.jmlr.org/papers/v11/cawley10a.html
 
 Scikit-learn. Model evaluation e Permutation feature importance. https://scikit-learn.org/stable/modules/model_evaluation.html · https://scikit-learn.org/stable/modules/permutation_importance.html

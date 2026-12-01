@@ -35,3 +35,9 @@
 **O teste repetido vale como nova validação?** É uma conferência computacional no mesmo holdout. Não reescolhemos atributos, parâmetros, arquitetura, modelo nem limiar a partir dele. A independência adicional viria de outra amostra ou captura posterior.
 
 **O que falta para falar de tendências ou de vendas?** Coletas sucessivas com novas avaliações por intervalo, posição no catálogo e campanhas. Vendas exigiriam transações. A discussão sobre dupes exigiria vínculos entre peças de referência e reproduções. Esses são desdobramentos que preservam a pergunta cultural original.
+
+**Quinze vizinhos foram sempre melhores?** O máximo individual foi 0,82318 com k=15, praticamente o mesmo que 0,82309 com k=21. A média entre métricas de distância e ponderações já estava perto de 0,819 a partir de k=11. O padrão mais nítido foi o ganho em relação à vizinhança de três.
+
+**Cem é uma fronteira natural?** É uma convenção de interação acumulada, anterior à busca. No desenvolvimento, há 129 itens entre 50 e 99 e 144 entre 100 e 199. Isso dá exemplos próximos dos dois lados e ajuda a explicar por que uma peça com 99 e outra com 100 recebem rótulos diferentes.
+
+**Mais iterações ajudaram a MLP escolhida?** Nos mesmos cinco folds, o F2 médio passou de 0,8672 para 0,8606 ao elevar o teto de 500 para 1.000. Cada ajuste continuou emitindo aviso. Isso descreve aquele orçamento e aquela configuração.

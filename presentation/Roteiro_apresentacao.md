@@ -12,7 +12,7 @@ Use os óculos como exemplo conceitual. Uma semelhança visual pode motivar perg
 
 ## 3. Da cultura ao dado
 
-Explique a mudança orientada pela professora. O mecanismo cultural permanece como motivação. Operacionalizamos uma parte dele com um rótulo mensurável e investigamos a capacidade de reconhecer esse rótulo a partir do catálogo.
+Explique a mudança orientada pela professora. Leia o exemplo hipotético: os dois itens terminam com 120. Só com observações sucessivas distinguiríamos o ritmo. A base contém uma fotografia, sem série temporal. O mecanismo cultural permanece como motivação. Operacionalizamos uma parte dele com um rótulo mensurável e investigamos a capacidade de reconhecer esse rótulo a partir do catálogo.
 
 ## 4. O laboratório de dados
 

@@ -62,3 +62,11 @@ As curvas também trocam de posição em faixas de interesse. A uma taxa de fals
 ## Entrega acadêmica
 
 O relatório final tem cinco páginas, incluindo capa e resumo. A apresentação tem 16 slides. Ambos os PDFs foram exportados dos editáveis no LibreOffice. Conferimos as páginas renderizadas, os textos dos slides, as tabelas e a presença dos parágrafos do relatório. A equipe figura como Jamile, Jaime e Joaquim. A duração de 10 a 12 minutos é uma proposta de ensaio.
+
+## Revisão final de reprodutibilidade
+
+O manifesto externo foi confrontado linha a linha com o primeiro split do scikit-learn 1.6.1 (semente 42). Os índices dos cinco folds internos foram recuperados no mesmo ambiente, na ordem histórica do desenvolvimento. O notebook agora lê os dois manifestos, confere seus hashes e o hash do CSV e exige a versão 1.6.1 antes de ajustar estimadores. A divergência 2.525/632 em 1.8.0 provém da verificação externa relatada pela equipe. O holdout adotado continua com 2.527/630. O CSV da avaliação histórica tem SHA-256 `b380e767a0fb85397a54b3a9b943140ec90e8a09431e976ace2e48e8ae16f5ee`.
+
+Na última revisão foram reexecutadas as células iniciais de leitura, partição e EDA. A comparação de hiperparâmetros usa os 186 registros da busca preservada. O único treinamento adicional foi o contraste da MLP selecionada: 500 e 1.000 iterações em cinco folds de desenvolvimento, com verificação do F2 original de cada fold. A média caiu de 0,8672 para 0,8606 e todos os dez ajustes atingiram o teto com aviso. A interpretação é condicional à arquitetura e às sementes usadas. [Resultado por fold](../results/tables/mlp_selecionada_limite_cv.csv).
+
+A conferência final incluiu a reconstrução das métricas com as matrizes e as curvas salvas, a simulação de versão divergente e a alteração de uma cópia temporária do manifesto. As duas condições interromperam o fluxo antes de qualquer ajuste. Os textos do DOCX e do PPTX foram confrontados com os PDFs. As cinco páginas do relatório e cada um dos 16 slides foram inspecionados após a exportação. O banner é uma ilustração vetorial original. As duas fotografias foram identificadas por correspondência de conteúdo com o ODP fornecido, que não contém comprovação de licença externa.

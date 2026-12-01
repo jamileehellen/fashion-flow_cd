@@ -5,3 +5,7 @@ data/source_zip/
 .matplotlib_cache/
 __pycache__/
 *.pyc
+
+.fashionflow_tools/
+
+FashionFlow_ferramentas_locais/

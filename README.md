@@ -1,5 +1,7 @@
 # FashionFlow — Da volatilidade à evidência.
 
+![Banner autoral do FashionFlow em forma de molde de vestuário](presentation/visuais/fashionflow_banner.svg)
+
 **A velocidade virou o problema.** Uma armação de óculos aparece em uma coleção de luxo, circula pelas redes sociais e reaparece em versões acessíveis. O desenho pode chegar ao varejo antes que se compreenda quem se interessou por ele, por quanto tempo e por quê. Foi dessa observação sobre referências, *dupes* e consumo que nasceu o FashionFlow. A resposta rápida à demanda e o desenho de produtos são duas dimensões estudadas na economia do fast fashion. [Cachon e Swinney, 2011](https://doi.org/10.1287/mnsc.1100.1303)
 
 A primeira proposta da equipe envolvia agentes de inteligência artificial. A orientação da disciplina nos levou a escolher uma medida observável e perguntar o que ela permite inferir. Uma avaliação é um vestígio de interação. Mil avaliações em uma peça antiga e cem numa peça recém-lançada contam histórias diferentes. Uma fotografia do catálogo registra o total acumulado em cada uma.
@@ -13,6 +15,8 @@ A primeira proposta da equipe envolvia agentes de inteligência artificial. A or
 A [amostra da Cartpie](https://github.com/votiakov/shein-dataset) contém 10.000 registros franceses de 10 de novembro de 2026. Selecionamos os **3.157 produtos** de vestuário feminino (`top_category == "Women Apparel"`). Entre os quatro países examinados, a França combinou volume e classes relativamente próximas em tamanho. A base alternativa do Kaggle tinha 111.189 registros e carecia da contagem de avaliações necessária à pergunta. [Comparação das fontes](references/dataset_selection.md)
 
 A classe positiva contém **1.380 itens com pelo menos 100 avaliações** (43,71%). Os outros 1.777 pertencem à classe menor. Cem é uma convenção do estudo. A fonte registra mil ou mais avaliações com o código 1.001, presente em 631 linhas. O corte de cem continua identificável mesmo quando a contagem no extremo superior é desconhecida.
+
+No desenvolvimento, 717 itens não receberam avaliações, 693 receberam de 1 a 99 e 1.117 chegaram a cem ou mais. O corte é legível, anterior à modelagem e inferior ao teto de contagem da fonte. [Distribuição por oito faixas](results/tables/faixas_avaliacoes_desenvolvimento.csv)
 
 ## Do registro ao experimento
 
@@ -31,6 +35,8 @@ Na classe menor, a peça mediana tem **108 dias** e uma cor. Na classe alta, **5
 A concentração à direita no painel das avaliações inclui o agrupamento de mil ou mais pela fonte. Na **amostra completa**, descrita retrospectivamente, as medianas de idade são 108 e 510 dias. As correlações com a contagem de avaliações são 0,639 para idade, 0,527 para cores, −0,180 para preço, −0,176 para desconto e −0,092 para imagens. [Estatísticas dos dois recortes](results/tables/descricao_recortes.csv)
 
 ### Quanto da classificação depende do tempo?
+
+**A popularidade observada combina características comerciais e tempo de exposição.** A comparação abaixo mede o que cada conjunto de entradas acrescenta ao F2 nos mesmos cinco folds.
 
 | Entradas da floresta | F2 médio | Recall médio | AUC média |
 |---|---:|---:|---:|
@@ -59,7 +65,7 @@ A floresta foi escolhida **antes da consulta ao teste**. Seu F2 médio foi 0,903
 
 Na matriz, linhas são classes reais e colunas, indicações do modelo. A ROC percorre os possíveis limiares e compara recall com a proporção de negativos indicados por engano. A ordenação agregada pela AUC e a qualidade da decisão no limiar usado são critérios distintos. [Curvas ROC](results/figures/curvas_roc_teste.png) · [Resultados sem arredondamento](results/tables/model_comparison_test.csv)
 
-A busca da MLP registrou **32 avisos em sete configurações**. A configuração escolhida atingiu 500 iterações nos cinco folds e no reajuste final. Em um ajuste diagnóstico de desenvolvimento, ampliar o limite para 1.000 manteve o aviso e o F2 desse fold passou de 0,8275 a 0,8150. [Registro individual](results/tables/mlp_convergencia_por_ajuste.csv) · [Sensibilidade ao limite](results/tables/mlp_sensibilidade_limite.csv)
+A busca da MLP registrou **32 avisos em sete configurações**. A configuração escolhida atingiu 500 iterações nos cinco folds e no reajuste final. Na configuração selecionada, ampliar o limite de 500 para 1.000 nos cinco folds manteve os avisos e reduziu o F2 médio de 0,8672 para 0,8606. [Contraste pareado da configuração selecionada](results/tables/mlp_selecionada_limite_cv.csv). [Registro individual](results/tables/mlp_convergencia_por_ajuste.csv) · [Sensibilidade ao limite](results/tables/mlp_sensibilidade_limite.csv)
 
 ## O que ainda falta observar
 
@@ -81,14 +87,19 @@ python -m pip install -r requirements.txt
 python src/prepare_data.py "C:\caminho\shein-dataset-main.zip"
 ```
 
+A reprodução histórica exige scikit-learn 1.6.1. O notebook verifica a versão, o hash do CSV e as assinaturas do [holdout](results/tables/split_manifest.csv) e dos [cinco folds internos](results/tables/folds_internos.csv) antes do ajuste. A versão 1.8.0 produziu 2.525/632 na revisão externa ao gerar a divisão novamente. Por isso, o notebook lê os índices preservados (2.527/630).
+
 Abra o notebook no VS Code ou Jupyter, selecione esse ambiente, reinicie o kernel e execute todas as células em ordem. No Colab, mantenha a pasta completa no Drive, mude o diretório de trabalho para a raiz dela e prepare o ZIP antes da primeira célula. A versão executada inclui as saídas para leitura. A reprodução do holdout histórico serve para conferir os resultados. [Auditoria científica](docs/auditoria_cientifica.md) · [Matriz de rastreabilidade](docs/checklist_avaliacao.md)
 
-Para recriar os materiais editáveis depois do notebook, execute `python src/generate_report.py` e `python src/generate_presentation.py`. A exportação direta de ambos para PDF usa `python src/exportar_pdfs.py --soffice "caminho/para/soffice"`. Para repetir o contraste diagnóstico de 500 e 1.000 iterações, execute `python src/sensibilidade_mlp.py` depois do notebook. A auditoria computacional pode ser repetida com `python src/verificar_auditoria.py`. Para comparar também com a versão preservada, acrescente `--historico "../FashionFlow_antes_da_auditoria.zip"`.
+Para recriar os materiais editáveis depois do notebook, execute `python src/generate_report.py` e `python src/generate_presentation.py`. A exportação direta de ambos para PDF usa `python src/exportar_pdfs.py --soffice "caminho/para/soffice"`. Para repetir o contraste diagnóstico de 500 e 1.000 iterações, execute `python src/sensibilidade_mlp.py` depois do notebook. Com a opção `--selecionada`, o mesmo script compara os dois limites em todos os folds da configuração escolhida. A auditoria computacional pode ser repetida com `python src/verificar_auditoria.py`. Para comparar também com a versão preservada, acrescente `--historico "../FashionFlow_antes_da_auditoria.zip"`.
 
 ## Referências e autoria
 
 - **Votiakov, Andrii / Cartpie** (2026.11). *SHEIN Product Catalogue*. [Fonte e condições de uso](https://github.com/votiakov/shein-dataset).
 - **Cachon, Gérard P. e Swinney, Robert** (2011). *The Value of Fast Fashion*. Management Science, 57(4), 778–795. [Artigo](https://doi.org/10.1287/mnsc.1100.1303).
 - **Scikit-learn**. [Avaliação de classificadores](https://scikit-learn.org/stable/modules/model_evaluation.html) e [importância por permutação](https://scikit-learn.org/stable/modules/permutation_importance.html).
+- **Cawley e Talbot** (2010). Viés de seleção na avaliação de modelos. [Artigo no JMLR](https://www.jmlr.org/papers/v11/cawley10a.html).
 - **Jamile, Jaime e Joaquim**. Universidade Estadual do Ceará, Centro de Ciência e Tecnologia, Ciência da Computação. Disciplina de Ciência de Dados. Professora Ana Luiza Bessa de P. Barros. 2026.
 
+
+O banner do README foi desenhado para esta edição com tipografia e traços de modelagem de vestuário. As duas fotografias da apresentação provêm do ODP da equipe. A licença externa para publicação dessas fotos permanece sem comprovação nos arquivos fornecidos.

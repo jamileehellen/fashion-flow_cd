@@ -58,7 +58,10 @@ TABLES, FIGURES = ROOT/'results'/'tables', ROOT/'results'/'figures'
 TABLES.mkdir(parents=True,exist_ok=True); FIGURES.mkdir(parents=True,exist_ok=True)
 print('scikit-learn:',sklearn.__version__,'| arquivo relativo: data/raw/'+DATA_PATH.name)
 if not DATA_PATH.exists(): raise FileNotFoundError('Extraia o CSV francês do ZIP original para data/raw/. Veja README.md.')
-raw = pd.read_csv(DATA_PATH)
+import sys
+sys.path.insert(0,str(ROOT/'src'))
+from particoes import ler_amostra, particoes_historicas
+raw = ler_amostra(DATA_PATH)
 print('Amostra francesa:',raw.shape)
 assert len(raw)==10_000 and raw.country.eq('FR').all()
 """),
@@ -102,29 +105,22 @@ fr['idade_produto_dias']=(snapshot_date-created).dt.days
 assert fr.idade_produto_dias.dropna().ge(0).all()
 """),
     nbf.v4.new_markdown_cell(r"""## 4. Holdout e validação cruzada agrupada
-Um fold de `StratifiedGroupKFold` (5 divisões, semente 42) é reservado como teste; os outros quatro formam o treino. Dentro do treino, os mesmos 5 folds agrupados são usados para todos os modelos. Isso mantém as variantes do mesmo `spu` em apenas uma partição e preserva aproximadamente a proporção das classes."""),
+Um fold de `StratifiedGroupKFold` (5 divisões, semente 42) é reservado como teste; os outros quatro formam o treino. Dentro do treino, os mesmos 5 folds agrupados são usados para todos os modelos. Isso mantém as variantes do mesmo `spu` em apenas uma partição e preserva aproximadamente a proporção das classes. A execução lê o manifesto de linhas do CSV e o fold de validação de cada item de desenvolvimento. O código verifica a versão 1.6.1, o SHA-256 da fonte, os hashes dos manifestos, a ordem das linhas e os grupos antes do primeiro ajuste."""),
     nbf.v4.new_code_cell(r"""numeric_features=['price','discount_pct','color_count','image_count','idade_produto_dias']
 categorical_features=['category']
 feature_names=numeric_features+categorical_features
 X=fr[feature_names].copy(); groups=fr.spu.copy()
-outer=StratifiedGroupKFold(n_splits=5,shuffle=True,random_state=SEED)
-outer_splits=list(outer.split(X,y,groups))
-train_idx,test_idx=outer_splits[0]
+train_idx,test_idx,cv_splits=particoes_historicas(TABLES,fr.source_row_index,groups)
 X_train,X_test=X.iloc[train_idx].copy(),X.iloc[test_idx].copy()
 y_train,y_test=y.iloc[train_idx].copy(),y.iloc[test_idx].copy()
 groups_train,groups_test=groups.iloc[train_idx],groups.iloc[test_idx]
 assert set(groups_train).isdisjoint(set(groups_test))
-inner=StratifiedGroupKFold(n_splits=5,shuffle=True,random_state=SEED)
-cv_splits=list(inner.split(X_train,y_train,groups_train))
 for fold,(tr,va) in enumerate(cv_splits,1):
     assert set(groups_train.iloc[tr]).isdisjoint(set(groups_train.iloc[va]))
     print(f'Fold {fold}: treino={len(tr)}, validação={len(va)}, positivos treino={y_train.iloc[tr].sum()}, val={y_train.iloc[va].sum()}')
 print('Treino:',len(train_idx),'| teste:',len(test_idx),
       '| prevalência treino/teste:',round(y_train.mean(),4),round(y_test.mean(),4),
       '| grupos sobrepostos:',len(set(groups_train)&set(groups_test)))
-train_set=set(train_idx)
-pd.DataFrame({'source_row_index':fr.source_row_index,
-              'split':['treino' if i in train_set else 'teste' for i in range(len(fr))]}).to_csv(TABLES/'split_manifest.csv',index=False)
 """),
     nbf.v4.new_markdown_cell(r"""## 5. EDA somente no treino
 Preço, preço de referência e desconto contêm redundância matemática: `discount_pct = 1 - price/original_price`. Usamos `price` e `discount_pct`, não triplicando a informação. No recorte Women Apparel, `category_path`/`category_id` codificam a categoria-folha; usamos `category`. As estatísticas e gráficos seguintes vêm do treino, não do teste."""),
@@ -164,8 +160,19 @@ for escopo,recorte in [('Desenvolvimento',eda),('Amostra completa (descrição r
 descricao=pd.DataFrame(observacoes)
 descricao.to_csv(TABLES/'descricao_recortes.csv',index=False)
 cats.sort_values('n',ascending=False).to_csv(TABLES/'categorias_treino.csv')
-display(descricao.round(3))"""),
-    nbf.v4.new_markdown_cell(r"""**Leitura dos gráficos.** No treino, metade dos preços está entre €12,24 e €22,58. O extremo de €155,88 é plausível e foi preservado. Nas classes menor e alta, as medianas são 16,2% e 3,0% de desconto, uma e cinco cores, seis e cinco imagens, e 108 e 519,5 dias. As 440 camisetas têm 22,3% de positivos e os 165 moletons, 10,9%. Cada taxa depende do mix de itens e do tempo de exposição. O acúmulo na última barra de avaliações reflete o código da fonte para mil ou mais. A fotografia completa é descrita separadamente para conferir a auditoria externa. Nenhuma escolha foi reaberta com essa descrição."""),
+display(descricao.round(3))
+
+# Distribuição da contagem acumulada no desenvolvimento. O teto da fonte é 1.001.
+faixas = pd.cut(eda.review_count, [-1,0,9,49,99,199,499,999,1001],
+    labels=['0','1–9','10–49','50–99','100–199','200–499','500–999','1.000 ou mais'])
+frequencias = faixas.value_counts(sort=False).rename('produtos').rename_axis('avaliacoes').reset_index()
+frequencias['percentual'] = 100 * frequencias.produtos / len(eda)
+frequencias.to_csv(TABLES/'faixas_avaliacoes_desenvolvimento.csv',index=False)
+display(frequencias.round(2))
+"""),
+    nbf.v4.new_markdown_cell(r"""**Leitura dos gráficos.** No treino, metade dos preços está entre €12,24 e €22,58. O extremo de €155,88 é plausível e foi preservado. Nas classes menor e alta, as medianas são 16,2% e 3,0% de desconto, uma e cinco cores, seis e cinco imagens, e 108 e 519,5 dias. As 440 camisetas têm 22,3% de positivos e os 165 moletons, 10,9%. Cada taxa depende do mix de itens e do tempo de exposição. O acúmulo na última barra de avaliações reflete o código da fonte para mil ou mais. A fotografia completa é descrita separadamente para conferir a auditoria externa. Nenhuma escolha foi reaberta com essa descrição.
+
+**Por que cem?** Em 2.527 itens de desenvolvimento, 717 ainda não receberam avaliações. Entre 50 e 99 há 129 itens, e entre 100 e 199 há 144. O corte predefinido separa 1.410 itens abaixo e 1.117 acima ou no limite (44,2%). Ele exige um histórico de interação maior que as primeiras avaliações, é legível comercialmente e fica abaixo da censura de mil. As faixas vizinhas têm observações dos dois lados: a distribuição sustenta uma convenção prática com exemplos suficientes em ambas as classes, sem estabelecer uma ruptura natural em cem."""),
     nbf.v4.new_markdown_cell(r"""## 6. Pipelines e modelos obrigatórios
 Imputação mediana, padronização numérica e one-hot encoding são ajustados dentro de cada pipeline/fold. KNN e MLP requerem atenção à escala; árvores não dependem dela da mesma forma. Os quatro modelos usam os mesmos atributos, partições, threshold e métrica de seleção."""),
     nbf.v4.new_code_cell(r"""# A subclasse mantém o ajuste do sklearn e anota cada chamada serial da busca da MLP.
@@ -257,6 +264,29 @@ log_mlp['selecionado']=log_mlp.candidato.eq(searches['MLP'].best_index_+1)
 log_mlp.to_csv(TABLES/'mlp_convergencia_por_ajuste.csv',index=False)
 display(log_mlp.loc[log_mlp.selecionado])
 """),
+    nbf.v4.new_markdown_cell(r"""### O que mudou ao variar os hiperparâmetros?
+
+A unidade da comparação é o **F2 médio de validação de cada configuração**. Nas grades completas, calculamos também a média, com peso igual, entre combinações que compartilham o parâmetro. O máximo por grupo é outra medida.
+
+| k do KNN | 3 | 5 | 7 | 11 | 15 | 21 |
+|---|---:|---:|---:|---:|---:|---:|
+| F2 médio das quatro combinações de distância e pesos | 0,7931 | 0,8055 | 0,8149 | 0,8190 | 0,8179 | 0,8197 |
+
+Vizinhanças maiores suavizaram a votação em relação a k=3. A média entra em um patamar depois de 11. A combinação vencedora em k=15 (0,82318) fica muito próxima do máximo em k=21 (0,82309).
+
+| Profundidade máxima | Árvore (18 combinações por linha) | Floresta, 100 árvores (12) | Floresta, 200 árvores (12) |
+|---|---:|---:|---:|
+| 3 | 0,8468 | — | — |
+| 5 | 0,8682 | 0,8211 | 0,8250 |
+| 10 | 0,8555 | 0,8604 | 0,8618 |
+| Sem limite | 0,8526 | 0,8642 | 0,8668 |
+
+Na árvore individual, aprofundar de 3 para 5 melhorou a média. Permitir mais divisões depois disso reduziu o F2 médio. Na floresta, passar de 5 a 10 permitiu capturar mais estrutura. Aumentar de 100 para 200 árvores melhorou pouco as médias marginais. Fixando os demais parâmetros vencedores, o F2 passou de 0,90342 para 0,90007. Portanto, o efeito depende da configuração associada.
+
+**MLP.** Com 32 neurônios, tanh e α=0,01, mudar a taxa de 0,001 para 0,01 reduziu o F2 de 0,8672 para 0,8407, enquanto os avisos nos cinco folds passaram de cinco para zero. Com 32 neurônios, ReLU e o mesmo α, o contraste foi 0,8534 contra 0,8525, também com cinco contra zero avisos. O critério de parada e o F2 de validação medem coisas diferentes. Os 18 candidatos amostrados não permitem isolar todos os efeitos principais e interações.
+
+[Busca por candidato e fold](../results/tables/hyperparameter_search.csv) · [Convergência por ajuste](../results/tables/mlp_convergencia_por_ajuste.csv)
+"""),
     nbf.v4.new_markdown_cell(r"""### Tempo disponível para acumular avaliações
 Mantemos os parâmetros da floresta selecionada e os cinco folds. O contraste entre os três conjuntos de atributos mede a dependência preditiva nessa configuração. Nas validações de cada fold, permutamos dez vezes cada coluna da tabela original e calculamos a queda de F2. A média das repetições precede a média entre folds. Atributos associados podem compartilhar informação."""),
     nbf.v4.new_code_cell(r"""import sys
@@ -346,7 +376,9 @@ Com vizinhos ponderados pela distância, o próprio exemplo de treino tem distâ
 **A rede sob o orçamento avaliado.** O registro de 91 ajustes mostra 32 avisos em sete configurações. Todos os cinco folds e o reajuste da MLP escolhida atingiram 500 iterações com aviso. Em diagnóstico complementar no primeiro ajuste com aviso (candidato 3, fold 1), aumentar o limite de 500 para 1.000 manteve o aviso e reduziu F2 de 0,8275 para 0,8150. Reproduza esse contraste após a execução com `python src/sensibilidade_mlp.py`, na raiz do projeto.
 
 ![Efeito da idade e importância por permutação nos folds de desenvolvimento](../results/figures/tempo_e_atributos.png)
-"""),
+
+
+**Sensibilidade da configuração escolhida.** Nos cinco folds históricos, elevar o teto de 500 para 1.000 manteve o aviso em todos os ajustes. F2 médio passou de 0,8672 para 0,8606 e a AUC média de 0,9529 para 0,9512. O F2 caiu em quatro folds e se manteve no quarto. [Resultados pareados](../results/tables/mlp_selecionada_limite_cv.csv)."""),
 ]
 notebook = nbf.v4.new_notebook(cells=cells, metadata={'kernelspec': {'display_name':'Python 3','language':'python','name':'python3'}})
 nbf.write(notebook, ROOT/'notebooks'/'FashionFlow.ipynb')
