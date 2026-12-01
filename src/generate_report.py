@@ -15,7 +15,9 @@ sel=mlp[mlp.selecionado]
 abl=pd.read_csv(T/'ablacao_idade_cv.csv').groupby('cenario').F2
 imp=pd.read_csv(T/'permutacao_cv.csv').groupby('atributo').queda_F2.mean()
 fmt=lambda v:f'{v:.3f}'.replace('.',',')
-doc=Document(); doc.core_properties.author='Jamile, Jaime e Joaquim'; doc.core_properties.title='FashionFlow — Da volatilidade à evidência.'
+integrantes=(ROOT/'references/integrantes.txt').read_text('utf-8').splitlines()
+autoria=', '.join(integrantes[:-1])+' e '+integrantes[-1]
+doc=Document(); doc.core_properties.author=autoria; doc.core_properties.title='FashionFlow — Da volatilidade à evidência.'
 sec=doc.sections[0];sec.page_width=Cm(21);sec.page_height=Cm(29.7)
 sec.left_margin=sec.right_margin=Cm(2.15);sec.top_margin=Cm(1.8);sec.bottom_margin=Cm(1.8)
 styles=doc.styles
@@ -61,13 +63,29 @@ def fig(caption,name,width):
 def page():
  global quebra_pendente
  quebra_pendente=True
-doc.add_paragraph('UNIVERSIDADE ESTADUAL DO CEARÁ\nCentro de Ciência e Tecnologia · Ciência da Computação')
-doc.add_paragraph('Disciplina de Ciência de Dados\nProfessora Ana Luiza Bessa de P. Barros')
-doc.add_paragraph('');doc.add_paragraph('')
-doc.add_heading('FashionFlow.',0);doc.add_heading('Da volatilidade à evidência.',1)
+def capa(texto,tamanho,cor='252525',fonte='Arial',antes=0,depois=0):
+ par=doc.add_paragraph()
+ par.paragraph_format.space_before=Pt(antes)
+ par.paragraph_format.space_after=Pt(depois)
+ run=par.add_run(texto);run.font.name=fonte;run.font.size=Pt(tamanho);run.font.color.rgb=RGBColor.from_string(cor)
+ return par
+capa('UNIVERSIDADE ESTADUAL DO CEARÁ',11,'80493E')
+capa('Centro de Ciência e Tecnologia  ·  Ciência da Computação',10)
+capa('Ciência de Dados  ·  Professora Ana Luiza Bessa de P. Barros',10)
+capa('FashionFlow.',46,fonte='Georgia',antes=19)
+capa('Da volatilidade à evidência.',26,'80493E','Georgia',depois=12)
+tab=doc.add_table(rows=1,cols=2);tab.autofit=False
+for col,cell,w in zip(tab.columns,tab.rows[0].cells,[8.4,8.2]):
+ col.width=cell.width=Cm(w)
+esq,dir=tab.rows[0].cells
+esq.paragraphs[0].add_run('ESTUDO DE CATÁLOGO  /  FRANÇA').bold=True
+esq.add_paragraph('Popularidade observada no vestuário feminino da SHEIN')
+esq.add_paragraph('Equipe  ·  2026')
+for nome in integrantes: esq.add_paragraph(nome)
+dir.paragraphs[0].add_run().add_picture(str(ROOT/'presentation/visuais/molde_capa.png'),width=Cm(7.9))
 md.append('# FashionFlow — Da volatilidade à evidência.\n\nUniversidade Estadual do Ceará · Centro de Ciência e Tecnologia · Ciência da Computação · Ciência de Dados · Professora Ana Luiza Bessa de P. Barros')
-p('Popularidade observada no catálogo de vestuário feminino da SHEIN na França')
-p('Jamile, Jaime e Joaquim  ·  2026')
+md.append('Popularidade observada no catálogo de vestuário feminino da SHEIN na França')
+md.append(autoria+'  ·  2026')
 h('Resumo',2)
 p('Uma referência de moda pode circular depressa, enquanto os registros de interesse por um produto crescem durante meses. Investigamos essa diferença em 3.157 itens de vestuário feminino. A Random Forest obteve o maior F2 médio em validação agrupada (0,903) e identificou 244 de 263 itens populares no teste. Isolada, a idade já produz F2 de 0,775. Os atributos comerciais acrescentam informação, mas a relevância do tempo limita interpretações sobre atratividade ou interesse recente.')
 page()
@@ -96,21 +114,22 @@ p('Com parâmetros fixos e os mesmos folds, o F2 médio foi '+fmt(abl.mean()['So
 p('Em cada validação, embaralhamos dez vezes uma coluna por vez. As quedas médias de F2 foram 0,212 (idade), 0,116 (cores), 0,034 (desconto), 0,019 (preço), 0,012 (categoria) e 0,001 (imagens). A troca enfraquece a informação usada pela floresta. Atributos correlacionados podem compensar uns aos outros, e o embaralhamento pode criar combinações raras. Esses valores não estimam efeitos causais.')
 page()
 h('4. Avaliação dos modelos')
-p('Acurácia mede acertos entre todos os produtos. Precisão mede o aproveitamento da lista indicada e recall a cobertura dos itens populares. F1 equilibra precisão e recall. F2 dá ao recall peso quatro na média harmônica ponderada. A equipe escolheu F2 antes do teste para priorizar a cobertura, sem evidência de que perder um item custe quatro vezes mais.')
+p('F₂ = 5PR / (4P + R), em que P é a precisão e R é a sensibilidade. Na triagem, deixar uma peça popular fora da lista impede sua revisão. Por isso escolhemos, antes do teste, dar à sensibilidade peso quatro na média harmônica, mantendo a precisão no critério.')
+p('Acurácia mede acertos entre todos os produtos. Precisão mede o aproveitamento da lista indicada e recall a cobertura dos itens populares. F1 equilibra precisão e recall.')
 order=['KNN','Árvore de Decisão','Random Forest','MLP','Dummy majoritária','Todos positivos']
-table('Tabela 2. Desempenho no teste histórico (n = 630)',['Modelo','Acur.','Precisão','Recall','F1','F2','AUC','FN','FP'],[[k]+[fmt(test.loc[k,m]) for m in ['acuracia','precisao','recall','F1','F2','AUC']]+[str(int(test.loc[k,m])) for m in ['FN','FP']] for k in order])
+table('Tabela 2. Desempenho no teste histórico (n = 630)',['Modelo','Acur.','Precisão','Sensib.','F1','F2','AUC','FN','FP'],[[k]+[fmt(test.loc[k,m]) for m in ['acuracia','precisao','recall','F1','F2','AUC']]+[str(int(test.loc[k,m])) for m in ['FN','FP']] for k in order])
 p('O KNN lidera em precisão entre os quatro modelos, enquanto a MLP lidera em acurácia e AUC. A floresta tem maior recall, F1 e F2. A regra majoritária acerta 58,3% ao classificar tudo como menor. Indicar todos dá recall 1, mas produz 367 alertas falsos e F2 de 0,782.')
-fig('Figura 1. Matrizes no teste. Linhas representam a classe real e colunas a prevista. Fonte: cálculos da equipe sobre a amostra Cartpie.','matrizes_confusao_teste.png',14.4)
+fig('Figura 1. Matrizes no teste. Linhas representam a classe real e colunas a prevista. Fonte: cálculos da equipe sobre a amostra Cartpie.','matrizes_relatorio.png',16.7)
 p('Na floresta, os 307 verdadeiros negativos e 244 positivos corretos convivem com 60 alertas falsos e 19 populares perdidos. Ela encontra 15 populares a mais do que a árvore, ao preço de 11 alertas falsos adicionais. Em relação à MLP, os totais correspondentes são 13 e 16.')
 page()
 h('5. Discussão e escolha do modelo final')
 p('A Random Forest foi escolhida no desenvolvimento (F2 0,903). O teste apresentou F2 0,900, diferença de aproximadamente 0,004 a partir dos valores sem arredondamento. A estabilidade é compatível com generalização dentro da mesma captura. No KNN ponderado, o próprio exemplo de treino está a distância zero. O F2 de treino de 1,000 cai para 0,823 em validação, um sinal de memorização. A diferença é menor para árvore (0,020), floresta (0,018) e MLP (0,063).')
-fig('Figura 2. ROC no teste. AUC resume a ordenação dos escores ao percorrer os limiares. Fonte: cálculos da equipe.','curvas_roc_teste.png',7.8)
-p('A ROC confronta sensibilidade e taxa de falsos positivos. Uma AUC de 0,950 para a MLP e 0,947 para a floresta indica boa ordenação nas duas. Na ROC empírica, até 5% de falsos positivos, o maior recall observado é 0,726 na MLP e 0,654 na floresta. Até 20%, a floresta alcança 0,954 e a MLP 0,932. Esses pontos ilustram a forma das curvas. A comparação principal mantém a decisão original.')
+fig('Figura 2. ROC no teste. AUC resume a ordenação dos escores ao percorrer os limiares. Fonte: cálculos da equipe.','roc_relatorio.png',16.7)
+p('A ROC confronta sensibilidade e taxa de falsos positivos. Uma AUC de 0,950 para a MLP e 0,947 para a floresta indica boa ordenação nas duas. A MLP lidera em AUC, enquanto a floresta recupera mais populares no ponto de decisão adotado.')
 h('6. Limitações e próximos passos')
 p('Avaliações refletem exposição acumulada, participação seletiva e permanência no catálogo. Cores, preços e descontos podem ser respostas comerciais à popularidade. O estudo observa uma captura e uma categoria. A repetição do teste já conhecido verifica reprodutibilidade. Uma avaliação externa requer outra captura ou mercado. Coletas seriadas permitiriam comparar novas avaliações em janelas iguais desde o lançamento. Dados de impressões, vendas e campanhas ajudariam a distinguir alcance de interesse.')
 h('Conclusão',2)
-p('Para uma triagem que privilegia cobertura, a floresta oferece o melhor compromisso observado. A contribuição do FashionFlow é explicitar por que esse resultado depende tanto dos atributos da peça quanto do tempo que ela teve para acumular avaliações.')
+p('O FashionFlow nasceu de uma pergunta sobre a velocidade com que a moda circula. Nesta captura, a floresta identificou 244 dos 263 itens populares, com 60 alertas falsos. Idade e variedade de cores foram os sinais mais informativos em validação. A popularidade observada combina características comerciais e tempo de exposição. Medir uma tendência crescente exigiria observar quanto cada peça ganha de avaliações entre datas sucessivas.')
 h('Referências',2)
 p('Cachon, G. P.; Swinney, R. (2011). The Value of Fast Fashion. Management Science, 57(4), 778–795. https://doi.org/10.1287/mnsc.1100.1303')
 p('Votiakov, A. / Cartpie (2026.11). SHEIN Product Catalogue. https://github.com/votiakov/shein-dataset')

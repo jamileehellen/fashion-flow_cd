@@ -63,11 +63,13 @@ Em cada validação, embaralhamos dez vezes uma coluna por vez. As quedas média
 
 ## 4. Avaliação dos modelos
 
-Acurácia mede acertos entre todos os produtos. Precisão mede o aproveitamento da lista indicada e recall a cobertura dos itens populares. F1 equilibra precisão e recall. F2 dá ao recall peso quatro na média harmônica ponderada. A equipe escolheu F2 antes do teste para priorizar a cobertura, sem evidência de que perder um item custe quatro vezes mais.
+F₂ = 5PR / (4P + R), em que P é a precisão e R é a sensibilidade. Na triagem, deixar uma peça popular fora da lista impede sua revisão. Por isso escolhemos, antes do teste, dar à sensibilidade peso quatro na média harmônica, mantendo a precisão no critério.
+
+Acurácia mede acertos entre todos os produtos. Precisão mede o aproveitamento da lista indicada e recall a cobertura dos itens populares. F1 equilibra precisão e recall.
 
 **Tabela 2. Desempenho no teste histórico (n = 630)**
 
-| Modelo | Acur. | Precisão | Recall | F1 | F2 | AUC | FN | FP |
+| Modelo | Acur. | Precisão | Sensib. | F1 | F2 | AUC | FN | FP |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | KNN | 0,865 | 0,859 | 0,810 | 0,834 | 0,819 | 0,938 | 50 | 35 |
 | Árvore de Decisão | 0,868 | 0,824 | 0,871 | 0,847 | 0,861 | 0,933 | 34 | 49 |
@@ -78,7 +80,7 @@ Acurácia mede acertos entre todos os produtos. Precisão mede o aproveitamento 
 
 O KNN lidera em precisão entre os quatro modelos, enquanto a MLP lidera em acurácia e AUC. A floresta tem maior recall, F1 e F2. A regra majoritária acerta 58,3% ao classificar tudo como menor. Indicar todos dá recall 1, mas produz 367 alertas falsos e F2 de 0,782.
 
-![Figura 1. Matrizes no teste. Linhas representam a classe real e colunas a prevista. Fonte: cálculos da equipe sobre a amostra Cartpie.](../results/figures/matrizes_confusao_teste.png)
+![Figura 1. Matrizes no teste. Linhas representam a classe real e colunas a prevista. Fonte: cálculos da equipe sobre a amostra Cartpie.](../results/figures/matrizes_relatorio.png)
 
 Figura 1. Matrizes no teste. Linhas representam a classe real e colunas a prevista. Fonte: cálculos da equipe sobre a amostra Cartpie.
 
@@ -88,11 +90,11 @@ Na floresta, os 307 verdadeiros negativos e 244 positivos corretos convivem com 
 
 A Random Forest foi escolhida no desenvolvimento (F2 0,903). O teste apresentou F2 0,900, diferença de aproximadamente 0,004 a partir dos valores sem arredondamento. A estabilidade é compatível com generalização dentro da mesma captura. No KNN ponderado, o próprio exemplo de treino está a distância zero. O F2 de treino de 1,000 cai para 0,823 em validação, um sinal de memorização. A diferença é menor para árvore (0,020), floresta (0,018) e MLP (0,063).
 
-![Figura 2. ROC no teste. AUC resume a ordenação dos escores ao percorrer os limiares. Fonte: cálculos da equipe.](../results/figures/curvas_roc_teste.png)
+![Figura 2. ROC no teste. AUC resume a ordenação dos escores ao percorrer os limiares. Fonte: cálculos da equipe.](../results/figures/roc_relatorio.png)
 
 Figura 2. ROC no teste. AUC resume a ordenação dos escores ao percorrer os limiares. Fonte: cálculos da equipe.
 
-A ROC confronta sensibilidade e taxa de falsos positivos. Uma AUC de 0,950 para a MLP e 0,947 para a floresta indica boa ordenação nas duas. Na ROC empírica, até 5% de falsos positivos, o maior recall observado é 0,726 na MLP e 0,654 na floresta. Até 20%, a floresta alcança 0,954 e a MLP 0,932. Esses pontos ilustram a forma das curvas. A comparação principal mantém a decisão original.
+A ROC confronta sensibilidade e taxa de falsos positivos. Uma AUC de 0,950 para a MLP e 0,947 para a floresta indica boa ordenação nas duas. A MLP lidera em AUC, enquanto a floresta recupera mais populares no ponto de decisão adotado.
 
 ## 6. Limitações e próximos passos
 
@@ -100,7 +102,7 @@ Avaliações refletem exposição acumulada, participação seletiva e permanên
 
 ### Conclusão
 
-Para uma triagem que privilegia cobertura, a floresta oferece o melhor compromisso observado. A contribuição do FashionFlow é explicitar por que esse resultado depende tanto dos atributos da peça quanto do tempo que ela teve para acumular avaliações.
+O FashionFlow nasceu de uma pergunta sobre a velocidade com que a moda circula. Nesta captura, a floresta identificou 244 dos 263 itens populares, com 60 alertas falsos. Idade e variedade de cores foram os sinais mais informativos em validação. A popularidade observada combina características comerciais e tempo de exposição. Medir uma tendência crescente exigiria observar quanto cada peça ganha de avaliações entre datas sucessivas.
 
 ### Referências
 
