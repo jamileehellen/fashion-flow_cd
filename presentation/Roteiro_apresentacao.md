@@ -20,7 +20,7 @@ A alternativa do Kaggle tem 111.189 linhas e oito campos, mas falta a contagem n
 
 ## 5. O diagnóstico
 
-Compare as distribuições. O preço mediano dos grupos é próximo, enquanto idade e cores diferem bastante. O preço chega a €155,88 e há até 38 cores. Conservamos extremos plausíveis. A correlação com as avaliações é descritiva e sensível à censura da contagem.
+Na classe menor, a peça mediana tinha 108 dias e uma cor. Na classe alta, 519,5 dias e cinco cores. Uma peça antiga teve mais tempo para acumular avaliações. O preço mediano dos grupos é próximo, enquanto idade e cores diferem bastante. O preço chega a €155,88 e há até 38 cores. Conservamos extremos plausíveis. A correlação com as avaliações é descritiva e sensível à censura da contagem.
 
 ## 6. O tempo também importa
 
